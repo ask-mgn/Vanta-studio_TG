@@ -27,10 +27,20 @@
         tgPlat === "ios" ||
         /iPhone|iPad|iPod/i.test(ua) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      var isMobile = isIOS || tgPlat === "android" || /Android/i.test(ua) || window.innerWidth <= 768;
+      var isAndroid = tgPlat === "android" || /Android/i.test(ua);
+      var isTelegramDesktop =
+        tgPlat === "tdesktop" || tgPlat === "macos" || tgPlat === "weba" || tgPlat === "webk";
+      var isMobile = isIOS || isAndroid || window.innerWidth <= 768;
       if (isIOS) document.documentElement.classList.add("is-ios");
+      if (isAndroid) document.documentElement.classList.add("is-android");
       if (isMobile) document.documentElement.classList.add("is-mobile");
-      window.__VANTA_ENV__ = { isIOS: isIOS, isMobile: isMobile };
+      window.__VANTA_ENV__ = {
+        isIOS: isIOS,
+        isAndroid: isAndroid,
+        isTelegramDesktop: isTelegramDesktop,
+        tgPlatform: tgPlat,
+        isMobile: isMobile
+      };
     })();
   </script>
 
@@ -363,6 +373,27 @@
 
     .neural-badge.is-hot .neural-dot::after {
       border-color: rgba(154, 246, 196, 0.52);
+    }
+
+    .neural-badge.is-loading .neural-dot {
+      background: #FCD38D;
+      box-shadow: 0 0 10px rgba(252, 211, 141, 0.88);
+    }
+
+    .neural-badge.is-loading .neural-dot::after {
+      border-color: rgba(252, 211, 141, 0.55);
+      animation-duration: 1.3s;
+    }
+
+    .neural-badge.is-error .neural-dot {
+      background: #FDA4AF;
+      box-shadow: 0 0 10px rgba(253, 164, 175, 0.85);
+    }
+
+    .neural-badge.is-error .neural-dot::after {
+      border-color: rgba(253, 164, 175, 0.45);
+      animation: none;
+      opacity: 0;
     }
 
     @keyframes dotPulse {
@@ -1480,7 +1511,7 @@
       max-width: calc(100vw - 24px);
       box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62);
       transition: opacity 0.24s var(--ease), transform 0.34s var(--spring);
-      z-index: 120;
+      z-index: 180;
     }
 
     .toast.show {
@@ -1536,6 +1567,144 @@
       margin-bottom: 4px;
     }
 
+    /* ==================== Desktop / Telegram Desktop PNG Preview Modal ==================== */
+    .png-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      background: rgba(5, 6, 8, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    html.is-ios .png-modal-backdrop {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: rgba(5, 6, 8, 0.92);
+    }
+
+    .png-modal-backdrop.open {
+      display: flex;
+      animation: fadeSheet 0.2s var(--ease) both;
+    }
+
+    .png-modal {
+      width: min(100%, 760px);
+      max-height: calc(100vh - 36px - var(--safe-top) - var(--safe-bottom));
+      overflow-y: auto;
+      border-radius: 24px;
+      padding: 20px;
+      background: linear-gradient(180deg, rgba(26, 29, 34, 0.98) 0%, rgba(12, 14, 18, 0.99) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 32px 76px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .png-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .png-modal-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .png-modal-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .btn-icon-close {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s var(--ease);
+    }
+
+    .btn-icon-close:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .png-modal-stage {
+      width: 100%;
+      min-height: 220px;
+      max-height: 52vh;
+      border-radius: 18px;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+      background-image:
+        linear-gradient(45deg, #1E2025 25%, transparent 25%),
+        linear-gradient(-45deg, #1E2025 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1E2025 75%),
+        linear-gradient(-45deg, transparent 75%, #1E2025 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #111317;
+    }
+
+    .png-modal-stage img {
+      max-width: 100%;
+      max-height: 46vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      user-select: auto;
+      -webkit-user-select: auto;
+      -webkit-user-drag: element;
+    }
+
+    .png-modal-hint {
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      line-height: 1.48;
+      text-align: center;
+    }
+
+    .png-modal-hint strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .png-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 9px;
+    }
+
     /* ==================== Responsive ==================== */
     @media (max-width: 960px) {
       .workspace { grid-template-columns: 1fr; }
@@ -1563,6 +1732,8 @@
       .swatch-preview { height: 28px; }
       .refine-panel { padding: 12px; }
       .panel-head { margin-bottom: 16px; }
+      .png-modal { padding: 16px; border-radius: 20px; }
+      .png-modal-actions { flex-direction: column; align-items: stretch; }
     }
 
     @media (max-width: 480px) {
@@ -1665,13 +1836,13 @@
         <div class="glass-card workspace-single">
           <div class="toolbar" style="margin-bottom: 16px;">
             <div class="toolbar-group">
-              <span style="font-size:12.5px; color:var(--text-secondary);">Режим:</span>
+              <span style="font-size:12.5px; color:var(--text-secondary);">Профиль:</span>
               <div class="seg seg-2 seg-ai-mode" style="width: 230px;">
-                <button class="seg-btn active" type="button" data-ai-mode="express" id="btnModeExpress">Express</button>
-                <button class="seg-btn" type="button" data-ai-mode="ultra" id="btnModeUltra">Ultra 4K</button>
+                <button class="seg-btn active" type="button" data-ai-mode="express" id="btnModeExpress">Авто</button>
+                <button class="seg-btn" type="button" data-ai-mode="ultra" id="btnModeUltra">Lite 512</button>
               </div>
             </div>
-            <span class="helper-note" id="bgModeHint">RMBG-1.4 FP16 (~88 МБ) · универсально для людей, животных и предметов</span>
+            <span class="helper-note" id="bgModeHint">Автовыбор профиля: Desktop WebGPU 1024 или Mobile / WASM 512 (MIT)</span>
           </div>
 
           <input type="file" id="bgFileInput" class="file-input" accept="image/*" />
@@ -1745,7 +1916,7 @@
                   <span class="control-value" id="valEdgeDensity">50%</span>
                 </div>
                 <input type="range" id="rangeEdgeDensity" min="0" max="100" value="50" aria-label="Плотность контура" />
-                <span class="helper-note" id="edgeHelperNote">Плавная гамма-коррекция только полупрозрачной кромки (0.05–0.90). Внутренность объекта ≥90% всегда монолитна.</span>
+                <span class="helper-note" id="edgeHelperNote">Три зоны маски: ≤5% прозрачно, 5–88% плавная гамма и ~0.5 px сглаживание кромки, ≥88% всегда монолитно.</span>
               </div>
 
               <div class="refine-block">
@@ -2098,33 +2269,84 @@
   <div class="brush-cursor" id="brushCursor" aria-hidden="true"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- Safe-Save Action Sheet for iOS Telegram WKWebView -->
+  <!-- Safe-Save Action Sheet for iOS / Android Telegram WKWebView -->
   <div class="tg-sheet-backdrop" id="tgSaveSheet" role="dialog" aria-modal="true" aria-labelledby="tgSaveSheetTitle">
     <div class="tg-sheet">
       <div class="tg-sheet-title" id="tgSaveSheetTitle">Сохранение PNG без сжатия</div>
-      <div class="tg-sheet-desc" id="tgSaveSheetDesc">Нажмите «Сохранить в Фото / Файлы» — iOS откроет нативное меню сохранения без потери прозрачности.</div>
+      <div class="tg-sheet-desc" id="tgSaveSheetDesc">Нажмите «Сохранить в Фото / Файлы» — система откроет нативное меню сохранения без потери прозрачности.</div>
       <button type="button" class="btn btn-primary btn-full" id="tgSheetShareBtn">Сохранить в Фото / Файлы</button>
       <button type="button" class="btn btn-secondary btn-full" id="tgSheetDownloadBtn">Скачать напрямую</button>
       <button type="button" class="btn btn-ghost btn-full" id="tgSheetCloseBtn">Отмена</button>
+    </div>
+  </div>
+
+  <!-- Desktop / Telegram Desktop PNG Preview Modal -->
+  <div class="png-modal-backdrop" id="pngPreviewModal" role="dialog" aria-modal="true" aria-labelledby="pngPreviewTitle">
+    <div class="png-modal">
+      <div class="png-modal-head">
+        <div class="png-modal-title-wrap">
+          <div class="png-modal-title" id="pngPreviewTitle">Готовый PNG без фона</div>
+          <span class="meta-pill" id="pngPreviewMeta">—</span>
+        </div>
+        <button type="button" class="btn-icon-close" id="pngPreviewXBtn" aria-label="Закрыть окно">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="png-modal-stage">
+        <img id="pngPreviewImg" alt="Предпросмотр готового PNG с прозрачным фоном" />
+      </div>
+      <div class="png-modal-hint">
+        Если загрузка заблокирована, <strong>нажмите правой кнопкой мыши по изображению → Сохранить изображение как...</strong>
+      </div>
+      <div class="png-modal-actions">
+        <button type="button" class="btn btn-ghost" id="pngPreviewCloseBtn">Закрыть</button>
+        <button type="button" class="btn btn-secondary" id="pngPreviewDownloadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"/>
+            <path d="M7 10l5 5 5-5"/>
+            <path d="M5 21h14"/>
+          </svg>
+          Скачать PNG
+        </button>
+        <button type="button" class="btn btn-primary" id="pngPreviewCopyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          Скопировать в буфер обмена
+        </button>
+      </div>
     </div>
   </div>
 	<script>
     (() => {
       "use strict";
 
-      const ENV = window.__VANTA_ENV__ || { isIOS: false, isMobile: false };
+      const ENV = window.__VANTA_ENV__ || {
+        isIOS: false,
+        isAndroid: false,
+        isTelegramDesktop: false,
+        tgPlatform: "",
+        isMobile: false,
+      };
 
       /* ----------------------------- Telegram Mini App Adapter ----------------------------- */
       function createTelegramAdapter() {
         const wa = window.Telegram?.WebApp || null;
         const isTelegram = Boolean(wa && wa.initData);
-        const platform = isTelegram ? String(wa.platform || "").toLowerCase() : "";
+        const platform = isTelegram ? String(wa.platform || "").toLowerCase() : String(ENV.tgPlatform || "").toLowerCase();
+        const ua = navigator.userAgent || "";
         const isIOS =
           Boolean(ENV.isIOS) ||
           platform === "ios" ||
-          /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+          /iPhone|iPad|iPod/i.test(ua) ||
           (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-        const isAndroid = platform === "android" || /Android/i.test(navigator.userAgent || "");
+        const isAndroid = Boolean(ENV.isAndroid) || platform === "android" || /Android/i.test(ua);
+        const isTelegramDesktop =
+          Boolean(ENV.isTelegramDesktop) ||
+          (isTelegram && (platform === "tdesktop" || platform === "macos" || platform === "weba" || platform === "webk"));
 
         const isVersionAtLeast = (ver) => {
           if (!isTelegram) return false;
@@ -2159,6 +2381,7 @@
           if (!isTelegram) return;
           document.documentElement.classList.add("is-telegram");
           if (isIOS) document.documentElement.classList.add("is-ios");
+          if (isAndroid) document.documentElement.classList.add("is-android");
           try { wa.ready?.(); } catch {}
           try { wa.expand?.(); } catch {}
           try {
@@ -2205,15 +2428,29 @@
           }
         };
 
-        return { isTelegram, isIOS, isAndroid, haptic, init, destroy, canDownloadFile, downloadRemoteFile, switchInline };
+        return {
+          isTelegram,
+          isTelegramDesktop,
+          isIOS,
+          isAndroid,
+          platform,
+          haptic,
+          init,
+          destroy,
+          canDownloadFile,
+          downloadRemoteFile,
+          switchInline,
+        };
       }
 
       const tg = createTelegramAdapter();
       tg.init();
 
       const isIOS = tg.isIOS;
-      const isMobile = isIOS || tg.isAndroid || Boolean(ENV.isMobile) || window.innerWidth <= 768;
+      const isAndroid = tg.isAndroid;
+      const isMobile = isIOS || isAndroid || Boolean(ENV.isMobile) || window.innerWidth <= 768;
       if (isIOS) document.documentElement.classList.add("is-ios");
+      if (isAndroid) document.documentElement.classList.add("is-android");
       if (isMobile) document.documentElement.classList.add("is-mobile");
 
       /* ----------------------------- Core Helpers ----------------------------- */
@@ -2234,7 +2471,7 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
       }
 
       function releaseCanvas(canvas) {
@@ -2267,14 +2504,20 @@
       }
 
       function triggerDownload(blob, filename) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1800);
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          a.rel = "noopener";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+          return true;
+        } catch {
+          return false;
+        }
       }
 
       function getSafeWasmThreads() {
@@ -2283,7 +2526,15 @@
         return hasSAB ? Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 4)) : 1;
       }
 
-      // Bounded decode (never allocates 48 MP RGBA on iOS cameras)
+      function canCopyPngToClipboard() {
+        return Boolean(
+          navigator.clipboard &&
+          typeof navigator.clipboard.write === "function" &&
+          typeof ClipboardItem !== "undefined"
+        );
+      }
+
+      // Bounded decode honoring EXIF orientation with Canvas 2D fallback (never allocates 48 MP RGBA on mobile)
       async function decodeFileToBoundedCanvas(file, maxSide) {
         if (typeof createImageBitmap === "function") {
           let bmp = null;
@@ -2305,7 +2556,7 @@
               ctx.imageSmoothingEnabled = true;
               ctx.imageSmoothingQuality = "high";
               ctx.drawImage(bmp, 0, 0, W, H);
-              return { canvas: c, W, H };
+              return { canvas: c, W, H, origW: bmp.width, origH: bmp.height };
             } finally {
               try { bmp.close?.(); } catch {}
             }
@@ -2320,10 +2571,12 @@
             el.onerror = () => reject(new Error("Не удалось открыть изображение."));
             el.src = url;
           });
-          const longest = Math.max(img.naturalWidth, img.naturalHeight);
+          const nw = img.naturalWidth || img.width;
+          const nh = img.naturalHeight || img.height;
+          const longest = Math.max(nw, nh);
           const scale = longest > maxSide ? maxSide / longest : 1;
-          const W = Math.max(1, Math.round(img.naturalWidth * scale));
-          const H = Math.max(1, Math.round(img.naturalHeight * scale));
+          const W = Math.max(1, Math.round(nw * scale));
+          const H = Math.max(1, Math.round(nh * scale));
           const c = document.createElement("canvas");
           c.width = W;
           c.height = H;
@@ -2332,7 +2585,7 @@
           ctx.imageSmoothingQuality = "high";
           ctx.drawImage(img, 0, 0, W, H);
           img.src = "";
-          return { canvas: c, W, H };
+          return { canvas: c, W, H, origW: nw, origH: nh };
         } finally {
           URL.revokeObjectURL(url);
         }
@@ -2340,13 +2593,15 @@
 
       const neuralBadge = $("#neuralBadge");
       const neuralBadgeText = $("#neuralBadgeText");
-      function setEngineBadge(label, isHot = false) {
+      function setEngineBadge(label, status = "idle") {
         neuralBadgeText.textContent = label;
-        neuralBadge.classList.toggle("is-hot", isHot);
+        neuralBadge.classList.toggle("is-hot", status === "ready");
+        neuralBadge.classList.toggle("is-loading", status === "loading" || status === "processing");
+        neuralBadge.classList.toggle("is-error", status === "error");
       }
 
       /* ----------------------------- Single Shared WebGL2 Context ----------------------------- */
-      // One shared context powers both clean alpha compositing (with gamma slider) and 3D Apple Mockup.
+      // One shared WebGL2 context powers both 3-zone alpha refinement + Magic Brush and 3D Apple Mockup.
       const sharedGL = {
         canvas: document.createElement("canvas"),
         gl: null,
@@ -2371,7 +2626,7 @@
         gl.shaderSource(s, src);
         gl.compileShader(s);
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-          console.warn("Shader compile error:", gl.getShaderInfoLog(s));
+          console.warn("[VANTA WebGL2] Shader compile error:", gl.getShaderInfoLog(s));
           gl.deleteShader(s);
           return null;
         }
@@ -2463,8 +2718,11 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.quadUvBuf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
 
-        // Clean, zero-crutch alpha composite shader:
-        // Direct model mask + simple smooth gamma strictly on (0.05 < alpha < 0.90) + Magic Brush override.
+        // 3-zone mask refinement shader:
+        //   alpha <= 0.05  -> 0.0 (transparent background)
+        //   0.05 < a < 0.88 -> controlled ~0.5 px edge feathering + smooth gamma
+        //   alpha >= 0.88  -> 1.0 (solid object interior — never feathered, zero holes)
+        // Plus independent Magic Brush RG8 override layer (never overwritten by slider!).
         const mattingVs = `#version 300 es
           in vec2 aPos;
           in vec2 aUv;
@@ -2480,6 +2738,7 @@
           uniform sampler2D uOrigTex;
           uniform sampler2D uMaskTex;
           uniform sampler2D uBrushTex;
+          uniform vec2 uTexelSize;
           uniform float uEdgeGamma;
 
           in vec2 vUv;
@@ -2490,12 +2749,22 @@
             float rawA = texture(uMaskTex, vUv).r;
             vec2 brush = texture(uBrushTex, vUv).rg;
 
-            float shapedA = rawA;
-            if (rawA >= 0.90) {
+            float shapedA;
+            if (rawA >= 0.88) {
               shapedA = 1.0;
-            } else if (rawA > 0.05) {
-              float t = (rawA - 0.05) / 0.85;
-              shapedA = mix(0.05, 1.0, pow(t, uEdgeGamma));
+            } else if (rawA <= 0.05) {
+              shapedA = 0.0;
+            } else {
+              // ~0.5 px 4-neighbor feathering applied strictly inside the transition zone
+              vec2 h = uTexelSize * 0.5;
+              float n0 = texture(uMaskTex, vUv + vec2( h.x, 0.0)).r;
+              float n1 = texture(uMaskTex, vUv - vec2( h.x, 0.0)).r;
+              float n2 = texture(uMaskTex, vUv + vec2(0.0,  h.y)).r;
+              float n3 = texture(uMaskTex, vUv - vec2(0.0,  h.y)).r;
+              float smoothA = rawA * 0.52 + (n0 + n1 + n2 + n3) * 0.12;
+              float t = clamp((smoothA - 0.05) / 0.83, 0.0, 1.0);
+              float curved = pow(t, uEdgeGamma);
+              shapedA = smoothstep(0.0, 1.0, curved) * 0.25 + curved * 0.75;
             }
 
             float finalA = mix(shapedA, brush.r, brush.g);
@@ -2517,6 +2786,7 @@
               uOrigTex: gl.getUniformLocation(prog, "uOrigTex"),
               uMaskTex: gl.getUniformLocation(prog, "uMaskTex"),
               uBrushTex: gl.getUniformLocation(prog, "uBrushTex"),
+              uTexelSize: gl.getUniformLocation(prog, "uTexelSize"),
               uEdgeGamma: gl.getUniformLocation(prog, "uEdgeGamma"),
               aPos: gl.getAttribLocation(prog, "aPos"),
               aUv: gl.getAttribLocation(prog, "aUv"),
@@ -2598,7 +2868,7 @@
         shrinkSharedGLCanvas();
       }
 
-      /* ----------------------------- Safe Save & Share (Browser + iOS Telegram Sheet) ----------------------------- */
+      /* ----------------------------- Safe Save, Share Sheet & Desktop PNG Preview Modal ----------------------------- */
       const tgSaveSheet = $("#tgSaveSheet");
       const tgSaveSheetTitle = $("#tgSaveSheetTitle");
       const tgSaveSheetDesc = $("#tgSaveSheetDesc");
@@ -2613,7 +2883,8 @@
       }
 
       function canNativeShareFile(file) {
-        if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
+        if (typeof navigator.share !== "function") return false;
+        if (typeof navigator.canShare !== "function") return false;
         try { return navigator.canShare({ files: [file] }); } catch { return false; }
       }
 
@@ -2622,8 +2893,8 @@
         const canRemote = Boolean(entry.remoteUrl && /^https:\/\//i.test(entry.remoteUrl) && tg.canDownloadFile);
         tgSaveSheetTitle.textContent = showChoice ? "Выберите способ сохранения" : "Сохранение PNG без сжатия";
         tgSaveSheetDesc.textContent = canRemote
-          ? "Скачайте через Telegram или сохраните PNG в «Фото» / «Файлы» без потери прозрачности."
-          : "Нажмите «Сохранить в Фото / Файлы» — iOS откроет нативное меню сохранения без сжатия и с сохранением прозрачности.";
+          ? "Скачайте через Telegram или сохраните PNG через системное меню без потери прозрачности."
+          : "Нажмите «Сохранить в Фото / Файлы» — откроется системное меню сохранения без сжатия и с прозрачным фоном.";
         tgSheetShareBtn.style.display = canNativeShareFile(entry.file) ? "inline-flex" : "none";
         tgSheetDownloadBtn.textContent = canRemote ? "Скачать через Telegram" : "Скачать напрямую";
         tgSaveSheet.classList.add("open");
@@ -2632,7 +2903,7 @@
       tgSheetCloseBtn.addEventListener("click", closeSaveSheet);
       tgSaveSheet.addEventListener("click", (e) => { if (e.target === tgSaveSheet) closeSaveSheet(); });
 
-      // Synchronous navigator.share call on click preserves iOS transient user gesture
+      // Synchronous navigator.share call preserves transient user gesture on iOS / Android
       tgSheetShareBtn.addEventListener("click", () => {
         if (!pendingSave) return;
         const entry = pendingSave;
@@ -2640,21 +2911,20 @@
         try {
           sharePromise = navigator.share({ files: [entry.file], title: entry.title });
         } catch {
-          triggerDownload(entry.blob, entry.filename);
-          tg.haptic.success();
-          showToast("Файл передан на скачивание");
+          const started = triggerDownload(entry.blob, entry.filename);
+          if (started) { tg.haptic.success(); showToast("Скачивание запущено"); }
+          else showToast("Меню сохранения недоступно в этом браузере");
           closeSaveSheet();
           return;
         }
         sharePromise.then(() => {
           tg.haptic.success();
-          showToast("Файл готов к сохранению");
+          showToast("Меню сохранения открыто");
           closeSaveSheet();
         }).catch((err) => {
           if (err?.name !== "AbortError") {
-            triggerDownload(entry.blob, entry.filename);
-            tg.haptic.success();
-            showToast("Файл передан на скачивание");
+            const started = triggerDownload(entry.blob, entry.filename);
+            if (started) { tg.haptic.success(); showToast("Скачивание запущено"); }
           }
           closeSaveSheet();
         });
@@ -2671,26 +2941,100 @@
           closeSaveSheet();
           return;
         }
-        triggerDownload(entry.blob, entry.filename);
-        tg.haptic.success();
-        showToast("Файл сохранён");
+        const started = triggerDownload(entry.blob, entry.filename);
+        if (started) { tg.haptic.success(); showToast("Загрузка файла запущена"); }
         closeSaveSheet();
+      });
+
+      // Desktop / Telegram Desktop PNG Preview Modal
+      const pngPreviewModal = $("#pngPreviewModal");
+      const pngPreviewTitle = $("#pngPreviewTitle");
+      const pngPreviewMeta = $("#pngPreviewMeta");
+      const pngPreviewImg = $("#pngPreviewImg");
+      const pngPreviewCopyBtn = $("#pngPreviewCopyBtn");
+      const pngPreviewDownloadBtn = $("#pngPreviewDownloadBtn");
+      const pngPreviewCloseBtn = $("#pngPreviewCloseBtn");
+      const pngPreviewXBtn = $("#pngPreviewXBtn");
+      let activeModalEntry = null;
+
+      function closePngPreviewModal() {
+        pngPreviewModal.classList.remove("open");
+        pngPreviewImg.removeAttribute("src");
+        if (activeModalEntry?.url) {
+          try { URL.revokeObjectURL(activeModalEntry.url); } catch {}
+        }
+        activeModalEntry = null;
+      }
+
+      function openPngPreviewModal({ blob, filename, title, width, height }) {
+        closePngPreviewModal();
+        const url = URL.createObjectURL(blob);
+        activeModalEntry = { blob, filename, title, url };
+        pngPreviewTitle.textContent = title || "Готовый PNG без фона";
+        const dimPart = width && height ? `${width} × ${height} px · ` : "";
+        pngPreviewMeta.textContent = `${dimPart}${formatSize(blob.size)} · PNG · Lossless Alpha`;
+        pngPreviewImg.src = url;
+        pngPreviewCopyBtn.disabled = !canCopyPngToClipboard();
+        pngPreviewCopyBtn.title = canCopyPngToClipboard()
+          ? "Скопировать PNG в буфер обмена"
+          : "Clipboard API для изображений недоступен в этом браузере";
+        pngPreviewModal.classList.add("open");
+      }
+
+      pngPreviewCloseBtn.addEventListener("click", closePngPreviewModal);
+      pngPreviewXBtn.addEventListener("click", closePngPreviewModal);
+      pngPreviewModal.addEventListener("click", (e) => {
+        if (e.target === pngPreviewModal) closePngPreviewModal();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (pngPreviewModal.classList.contains("open")) closePngPreviewModal();
+          else if (tgSaveSheet.classList.contains("open")) closeSaveSheet();
+        }
+      });
+
+      pngPreviewDownloadBtn.addEventListener("click", () => {
+        if (!activeModalEntry) return;
+        const ok = triggerDownload(activeModalEntry.blob, activeModalEntry.filename);
+        if (ok) showToast("Загрузка PNG инициирована браузером");
+        else showToast("Сохраните через ПКМ по изображению");
+      });
+
+      pngPreviewCopyBtn.addEventListener("click", async () => {
+        if (!activeModalEntry) return;
+        if (!canCopyPngToClipboard()) {
+          showToast("Копирование PNG не поддерживается — используйте ПКМ по картинке");
+          return;
+        }
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({ "image/png": activeModalEntry.blob }),
+          ]);
+          tg.haptic.success();
+          showToast("PNG с прозрачностью скопирован в буфер обмена");
+        } catch {
+          tg.haptic.error();
+          showToast("Не удалось скопировать — нажмите ПКМ по изображению");
+        }
       });
 
       async function saveFile(blob, filename, options = {}) {
         if (!blob) return;
         const title = options.title || filename;
+
         if (!tg.isTelegram) {
-          triggerDownload(blob, filename);
-          if (options.toastText) showToast(options.toastText);
+          const ok = triggerDownload(blob, filename);
+          if (ok && options.toastText) showToast(options.toastText);
           return;
         }
+
         const file = new File([blob], filename, { type: blob.type || "image/png" });
         if (options.remoteUrl && /^https:\/\//i.test(options.remoteUrl) && tg.canDownloadFile) {
           openSaveSheet({ blob, file, filename, title, remoteUrl: options.remoteUrl }, true);
           return;
         }
-        if (isIOS && canNativeShareFile(file)) {
+        if ((isIOS || isAndroid) && canNativeShareFile(file)) {
           openSaveSheet({ blob, file, filename, title }, false);
           return;
         }
@@ -2698,16 +3042,15 @@
           try {
             await navigator.share({ files: [file], title });
             tg.haptic.success();
-            showToast(options.toastText || "Файл готов к сохранению");
+            showToast(options.toastText || "Меню сохранения открыто");
             return;
           } catch (err) {
             if (err?.name === "AbortError") return;
             if (err?.name === "NotAllowedError") { openSaveSheet({ blob, file, filename, title }, false); return; }
           }
         }
-        triggerDownload(blob, filename);
-        tg.haptic.success();
-        showToast(options.toastText || "Файл сохранён");
+        const ok = triggerDownload(blob, filename);
+        if (ok) { tg.haptic.success(); showToast(options.toastText || "Загрузка файла запущена"); }
       }
 
       async function copyShareLink() {
@@ -2730,37 +3073,85 @@
 
       function getActiveSharePayload() {
         if (activeTab === "bg" && bgState.hasResult) {
-          return new Promise((resolve) => bgResultCanvas.toBlob((blob) =>
-            resolve(blob ? { blob, filename: `${bgState.fileName}-vanta.png`, title: "VANTA Studio · AI Cutout" } : null), "image/png"));
+          if (bgState.readyPngBlob && bgState.readyPngFile && !bgState.pngDirty) {
+            return Promise.resolve({
+              blob: bgState.readyPngBlob,
+              file: bgState.readyPngFile,
+              filename: `${bgState.fileName}-vanta.png`,
+              title: "VANTA Studio · AI Cutout",
+            });
+          }
+          return new Promise((resolve) => bgResultCanvas.toBlob((blob) => {
+            if (!blob) return resolve(null);
+            const filename = `${bgState.fileName}-vanta.png`;
+            resolve({
+              blob,
+              file: new File([blob], filename, { type: "image/png" }),
+              filename,
+              title: "VANTA Studio · AI Cutout",
+            });
+          }, "image/png"));
         }
         if (activeTab === "mockup") {
           const exp = renderExportCanvas();
           return new Promise((resolve) => exp.toBlob((blob) => {
             releaseCanvas(exp);
-            resolve(blob ? { blob, filename: `${mockupState.fileName}-vanta-mockup.png`, title: "VANTA Studio · Apple Mockup" } : null);
+            if (!blob) return resolve(null);
+            const filename = `${mockupState.fileName}-vanta-mockup.png`;
+            resolve({
+              blob,
+              file: new File([blob], filename, { type: "image/png" }),
+              filename,
+              title: "VANTA Studio · Apple Mockup",
+            });
           }, "image/png"));
         }
         if (activeTab === "convert" && convState.outBlob) {
           const ext = convState.format === "image/webp" ? "webp" : convState.format === "image/jpeg" ? "jpg" : "png";
-          return Promise.resolve({ blob: convState.outBlob, filename: `${convState.fileName}-vanta.${ext}`, title: "VANTA Studio · Сжатое фото" });
+          const filename = `${convState.fileName}-vanta.${ext}`;
+          return Promise.resolve({
+            blob: convState.outBlob,
+            file: new File([convState.outBlob], filename, { type: convState.outBlob.type || convState.format }),
+            filename,
+            title: "VANTA Studio · Сжатое фото",
+          });
         }
         return Promise.resolve(null);
       }
 
       $$(".js-share-btn").forEach((btn) => btn.addEventListener("click", async () => {
+        // Fast synchronous path on mobile when AI Cutout PNG File is already cached
+        if (activeTab === "bg" && bgState.hasResult && bgState.readyPngFile && !bgState.pngDirty && (isIOS || isAndroid) && canNativeShareFile(bgState.readyPngFile)) {
+          try {
+            await navigator.share({ files: [bgState.readyPngFile], title: "VANTA Studio · AI Cutout" });
+            tg.haptic.success();
+            return;
+          } catch (err) {
+            if (err?.name === "AbortError") return;
+            if (err?.name === "NotAllowedError") {
+              openSaveSheet({
+                blob: bgState.readyPngBlob,
+                file: bgState.readyPngFile,
+                filename: `${bgState.fileName}-vanta.png`,
+                title: "VANTA Studio · AI Cutout",
+              }, false);
+              return;
+            }
+          }
+        }
+
         const payload = await getActiveSharePayload();
         if (payload) {
-          const file = new File([payload.blob], payload.filename, { type: payload.blob.type || "image/png" });
-          if (tg.isTelegram && isIOS && canNativeShareFile(file)) {
-            openSaveSheet({ blob: payload.blob, file, filename: payload.filename, title: payload.title }, false);
+          if (tg.isTelegram && (isIOS || isAndroid) && canNativeShareFile(payload.file)) {
+            openSaveSheet({ blob: payload.blob, file: payload.file, filename: payload.filename, title: payload.title }, false);
             return;
           }
-          if (canNativeShareFile(file)) {
-            try { await navigator.share({ files: [file], title: payload.title }); tg.haptic.success(); return; }
+          if (canNativeShareFile(payload.file)) {
+            try { await navigator.share({ files: [payload.file], title: payload.title }); tg.haptic.success(); return; }
             catch (err) {
               if (err?.name === "AbortError") return;
               if (err?.name === "NotAllowedError" && tg.isTelegram) {
-                openSaveSheet({ blob: payload.blob, file, filename: payload.filename, title: payload.title }, false);
+                openSaveSheet({ blob: payload.blob, file: payload.file, filename: payload.filename, title: payload.title }, false);
                 return;
               }
             }
@@ -2873,72 +3264,116 @@
       });
 
       /* ===================================================================
-         TAB 1: AI BACKGROUND REMOVAL — @huggingface/transformers (v4.4+)
-                - Express (default, sole engine on iOS): briaai/RMBG-1.4 (fp16, ~88 MB)
-                - Ultra 4K (desktop/Android): onnx-community/BiRefNet_lite-ONNX (fp32, model.onnx)
-                  with instant soft fallback to briaai/RMBG-1.4 (fp16)
-                - Clean RawImage.resize(origW, origH) + pure edge gamma (0.05–0.90)
-                - Zero warm-up, zero Core Lock / Decontamination crutches
+         TAB 1: VANTA BACKGROUND ENGINE — DUAL-PROFILE MIT ARCHITECTURE
+                - PROFILE A (desktop-webgpu):
+                    wonfy/BiRefNet_lite-ONNX-webgpu (MIT)
+                    Actual contract: 1024×1024, device:"webgpu", dtype:"fp32",
+                    model_file_name:"model_fp16" (fp16 weights, fp32 I/O)
+                - PROFILE B (mobile-wasm / WebGPU fallback):
+                    studioludens/birefnet-lite-512 (MIT)
+                    Actual contract: 512×512, device:"wasm", dtype:"fp32",
+                    model_file_name:"model_fp16" (~98.5 MB fp16 ONNX;
+                    no validated INT8/q8 weights exist in this repo)
+                - Global singleton cachedEngine with state machine:
+                    idle -> loading -> ready -> processing -> ready
+                - Aspect-ratio-preserving letterbox preprocessing + unpad
+                - 3-zone mask refinement (<=0.05 / 0.05–0.88 / >=0.88 = 1.0)
+                - Independent Magic Brush layer preserved across slider updates
+                - Zero warm-up on iOS/mobile; zero non-commercial RMBG-1.4
          =================================================================== */
       const TF_CDNS = [
         "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0",
         "https://unpkg.com/@huggingface/transformers@4.4.0",
       ];
-      const CDN_TIMEOUT_MS = 12000;
-      const PROCESS_TIMEOUT_MS = 75000;
+      const CDN_TIMEOUT_MS = 14000;
+      const LOAD_TIMEOUT_MS = 120000;
+      const INFER_TIMEOUT_MS = 90000;
 
-      const MODELS = {
-        rmbg: {
-          id: "briaai/RMBG-1.4",
-          dtype: "fp16", // onnx/model_fp16.onnx (~88.2 МБ)
-          config: { model_type: "custom" }, // обязательно для RMBG-1.4 в Transformers.js
-          label: "RMBG-1.4 FP16",
-          isLogits: false,
-          defaultInput: "input",
-        },
-        birefnet: {
-          id: "onnx-community/BiRefNet_lite-ONNX",
-          dtype: "fp32", // стандартный onnx/model.onnx (без fp16, чтобы не было 404)
-          config: null,
-          label: "BiRefNet Lite",
-          isLogits: true,
+      const PROFILES = {
+        "desktop-webgpu": {
+          key: "desktop-webgpu",
+          id: "wonfy/BiRefNet_lite-ONNX-webgpu",
+          label: "BiRefNet Lite WebGPU 1024",
+          shortLabel: "WebGPU 1024",
+          license: "MIT",
+          device: "webgpu",
+          dtype: "fp32",
+          modelFileName: "model_fp16",
+          inputSize: 1024,
           defaultInput: "input_image",
+          outputKey: "output_image",
+          defaultMean: [0.485, 0.456, 0.406],
+          defaultStd: [0.229, 0.224, 0.225],
+          defaultRescale: 1 / 255,
+        },
+        "mobile-wasm": {
+          key: "mobile-wasm",
+          id: "studioludens/birefnet-lite-512",
+          label: "BiRefNet Lite WASM 512 (FP16)",
+          shortLabel: "WASM 512",
+          license: "MIT",
+          device: "wasm",
+          dtype: "fp32",
+          modelFileName: "model_fp16",
+          inputSize: 512,
+          defaultInput: "input_image",
+          outputKey: "output_image",
+          defaultMean: [0.485, 0.456, 0.406],
+          defaultStd: [0.229, 0.224, 0.225],
+          defaultRescale: 1 / 255,
         },
       };
 
+      // Global singleton engine cache — weights are loaded strictly once per active profile
+      let cachedEngine = {
+        state: "idle", // "idle" | "loading" | "ready" | "processing" | "error"
+        profileKey: null,
+        profile: null,
+        backend: null,
+        model: null,
+        processor: null,
+        lib: null,
+        loadPromise: null,
+        inferencePromise: null,
+        ready: false,
+        lastError: null,
+      };
+
       const bgState = {
-        mode: "express", // Default on ALL devices
+        mode: "express", // "express" = Auto (Desktop WebGPU 1024 / Mobile WASM 512), "ultra" = Lite 512
         beforeUrl: null,
         lastFile: null,
         fileName: "cutout",
         busy: false,
-        libPromise: null,
         webgpuChecked: false,
         hasWebGPU: false,
-        activeModelKey: null,
-        model: null,
-        processor: null,
         activeRunId: 0,
         split: 50,
         timerId: null,
         startTime: 0,
-        visualPct: 0,
         hasRealProgress: false,
         hasResult: false,
         texturesDirty: false,
         imgW: 0,
         imgH: 0,
+        maskW: 0,
+        maskH: 0,
         rawAlpha: null,
         brushW: 0,
         brushH: 0,
         brushBuf: null,
-        edgeDensity: 50, // 50% => gamma 1.0 (untouched model alpha)
+        edgeDensity: 50, // 50% => gamma 1.0 (neutral, closest to model mask)
         brushMode: "compare",
         brushSize: 44,
         hasEdits: false,
         isPainting: false,
         lastPaintPt: null,
         backendLabel: "",
+        readyPngBlob: null,
+        readyPngFile: null,
+        pngDirty: false,
+        pngPrepareTimer: null,
+        pngPrepareSeq: 0,
       };
 
       const bgDropzone = $("#bgDropzone");
@@ -2966,16 +3401,35 @@
       const btnResetEdits = $("#btnResetEdits");
       const brushCursor = $("#brushCursor");
 
+      function setEngineState(nextState, err = null) {
+        cachedEngine.state = nextState;
+        cachedEngine.lastError = err || null;
+        cachedEngine.ready = (nextState === "ready" || nextState === "processing") && Boolean(cachedEngine.model);
+        if (nextState === "loading") {
+          setEngineBadge("Neural Engine · Загрузка модели…", "loading");
+        } else if (nextState === "processing") {
+          setEngineBadge(`Neural Engine · ${cachedEngine.profile?.shortLabel || "Обработка"}…`, "processing");
+        } else if (nextState === "ready" && cachedEngine.profile) {
+          setEngineBadge(`Neural Engine · ${cachedEngine.profile.shortLabel} (MIT)`, "ready");
+        } else if (nextState === "error") {
+          setEngineBadge("Neural Engine · Ошибка", "error");
+        } else {
+          setEngineBadge("Neural Engine · 4K Lossless", "idle");
+        }
+      }
+
       function syncBgModeUI() {
         $$("[data-ai-mode]").forEach((b) => b.classList.toggle("active", b.dataset.aiMode === bgState.mode));
-        if (isIOS) {
-          bgModeHint.textContent = bgState.mode === "ultra"
-            ? "iOS Safe Mode: RMBG-1.4 FP16 (~88 МБ) с высоким разрешением до 2560px"
-            : "RMBG-1.4 FP16 (~88 МБ) · WASM · без WebGPU на iPhone";
+        if (bgState.mode === "ultra") {
+          bgModeHint.textContent = "BiRefNet Lite WASM 512 (FP16, ~98.5 МБ, MIT) · минимум RAM на любом устройстве";
+        } else if (isIOS) {
+          bgModeHint.textContent = "Профиль Mobile / WASM: BiRefNet Lite 512 FP16 (MIT) · без WebGPU на iOS";
+        } else if (isAndroid) {
+          bgModeHint.textContent = "Профиль Mobile / WASM: BiRefNet Lite 512 FP16 (MIT) · оптимизировано для Android";
+        } else if (tg.isTelegramDesktop) {
+          bgModeHint.textContent = "Автовыбор: Desktop WebGPU 1024 или безопасный откат на WASM 512 (MIT)";
         } else {
-          bgModeHint.textContent = bgState.mode === "ultra"
-            ? "BiRefNet Lite (FP32, 1024×1024) · максимум для шерсти и волос (авто-фоллбэк на RMBG-1.4 FP16)"
-            : "RMBG-1.4 FP16 (~88 МБ) · универсально для людей, животных и предметов";
+          bgModeHint.textContent = "Автовыбор: Desktop WebGPU 1024 (MIT) · при отсутствии WebGPU — WASM 512";
         }
       }
       syncBgModeUI();
@@ -3000,13 +3454,47 @@
         });
       });
 
-      // Contour slider -> pure gamma inside (0.05 .. 0.90): 0% => 2.2, 50% => 1.0, 100% => 0.45
+      // Contour slider -> pure gamma strictly inside transition band (0.05 < a < 0.88):
+      // 0% => 2.0 (tighter/crisper), 50% => 1.0 (neutral model output), 100% => 0.5 (denser halo edges)
       function densityToGamma(pct) {
         const t = Math.max(0, Math.min(100, pct));
-        return Math.pow(2.2, 1 - t / 50);
+        return Math.pow(2.0, 1 - t / 50);
       }
 
-      /* -------- Clean WebGL2 Alpha Compositing + 2D Fallback -------- */
+      function smoothstepJS(edge0, edge1, x) {
+        const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3 - 2 * t);
+      }
+
+      /* -------- Pre-prepare PNG File for synchronous mobile navigator.share() -------- */
+      function clearPreparedPng() {
+        clearTimeout(bgState.pngPrepareTimer);
+        bgState.pngPrepareTimer = null;
+        bgState.pngPrepareSeq++;
+        bgState.readyPngBlob = null;
+        bgState.readyPngFile = null;
+        bgState.pngDirty = false;
+      }
+
+      function schedulePreparePng(immediate = false) {
+        if (!bgState.hasResult) return;
+        bgState.pngDirty = true;
+        clearTimeout(bgState.pngPrepareTimer);
+        const seq = ++bgState.pngPrepareSeq;
+        const run = () => {
+          bgResultCanvas.toBlob((blob) => {
+            if (seq !== bgState.pngPrepareSeq || !blob || !bgState.hasResult) return;
+            const filename = `${bgState.fileName}-vanta.png`;
+            bgState.readyPngBlob = blob;
+            bgState.readyPngFile = new File([blob], filename, { type: "image/png" });
+            bgState.pngDirty = false;
+          }, "image/png");
+        };
+        if (immediate) run();
+        else bgState.pngPrepareTimer = setTimeout(run, isIOS || isAndroid ? 220 : 400);
+      }
+
+      /* -------- 3-Zone WebGL2 Mask Refinement + Identical Canvas 2D Fallback -------- */
       function uploadMattingTextures(sourceEl, rawAlpha, maskW, maskH, brushBuf, brushW, brushH) {
         const gl = ensureSharedGL();
         if (!gl || !sharedGL.mattingProg) return false;
@@ -3067,13 +3555,28 @@
         const dst = imgData.data;
 
         for (let y = 0; y < H; y++) {
+          const row = y * W;
+          const rowUp = (y > 0 ? y - 1 : 0) * W;
+          const rowDn = (y < H - 1 ? y + 1 : H - 1) * W;
           const by = Math.min(brushH - 1, (y * brushH / H) | 0);
           for (let x = 0; x < W; x++) {
-            const idx = y * W + x;
+            const idx = row + x;
             const rawA = rawAlpha[idx] / 255;
-            let shapedA = rawA;
-            if (rawA >= 0.90) shapedA = 1;
-            else if (rawA > 0.05) shapedA = 0.05 + 0.95 * Math.pow((rawA - 0.05) / 0.85, gamma);
+            let shapedA;
+            if (rawA >= 0.88) {
+              shapedA = 1;
+            } else if (rawA <= 0.05) {
+              shapedA = 0;
+            } else {
+              const xl = x > 0 ? x - 1 : 0;
+              const xr = x < W - 1 ? x + 1 : W - 1;
+              const nAvg = (rawAlpha[row + xl] + rawAlpha[row + xr] + rawAlpha[rowUp + x] + rawAlpha[rowDn + x]) / (4 * 255);
+              // ~0.5 px feathering strictly inside transition band (0.05 .. 0.88)
+              const smoothA = rawA * 0.52 + nAvg * 0.48;
+              const t = Math.max(0, Math.min(1, (smoothA - 0.05) / 0.83));
+              const curved = Math.pow(t, gamma);
+              shapedA = smoothstepJS(0, 1, curved) * 0.25 + curved * 0.75;
+            }
 
             const bx = Math.min(brushW - 1, (x * brushW / W) | 0);
             const bi = (by * brushW + bx) * 2;
@@ -3118,6 +3621,7 @@
           gl.bindTexture(gl.TEXTURE_2D, sharedGL.brushTex);
           gl.uniform1i(u.uBrushTex, 2);
 
+          gl.uniform2f(u.uTexelSize, 1 / Math.max(1, W), 1 / Math.max(1, H));
           gl.uniform1f(u.uEdgeGamma, densityToGamma(bgState.edgeDensity));
 
           gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.quadPosBuf);
@@ -3167,11 +3671,15 @@
         bgState.edgeDensity = val;
         valEdgeDensity.textContent = `${val}%`;
         if (!edgeRaf) {
-          edgeRaf = requestAnimationFrame(() => { edgeRaf = null; renderMattingFrame(); });
+          edgeRaf = requestAnimationFrame(() => {
+            edgeRaf = null;
+            renderMattingFrame();
+            schedulePreparePng(false);
+          });
         }
       });
 
-      /* -------- Before/After Split & Real-Time Magic Brush -------- */
+      /* -------- Before/After Split & Independent Magic Brush Layer -------- */
       function setSplit(pct) {
         const clamped = Math.max(0, Math.min(100, pct));
         bgState.split = clamped;
@@ -3220,6 +3728,7 @@
         bgState.hasEdits = false;
         btnResetEdits.disabled = true;
         renderMattingFrame();
+        schedulePreparePng(false);
         showToast("Ручные правки сброшены");
       });
 
@@ -3338,10 +3847,12 @@
       });
 
       ["pointerup", "pointercancel"].forEach((ev) => compareStage.addEventListener(ev, (e) => {
+        const wasPainting = bgState.isPainting;
         draggingCompare = false;
         bgState.isPainting = false;
         bgState.lastPaintPt = null;
         if (e.pointerType === "touch") hideBrushCursor();
+        if (wasPainting) schedulePreparePng(false);
       }));
       compareStage.addEventListener("pointerleave", () => { if (!bgState.isPainting) hideBrushCursor(); });
       compareHandle.addEventListener("keydown", (e) => {
@@ -3350,231 +3861,437 @@
         if (e.key === "ArrowRight") { e.preventDefault(); setSplit(bgState.split + 3); }
       });
 
-      /* -------- Transformers.js v4.4 Loader (Lazy, Zero Warm-Up) -------- */
+      /* -------- Device Profile Detection & WebGPU Probing -------- */
       async function detectWebGPU() {
-        if (isIOS) { bgState.webgpuChecked = true; bgState.hasWebGPU = false; return false; }
+        if (isIOS || isAndroid) {
+          bgState.webgpuChecked = true;
+          bgState.hasWebGPU = false;
+          return false;
+        }
         if (bgState.webgpuChecked) return bgState.hasWebGPU;
+
         let ok = false;
         try {
           if (navigator.gpu && typeof navigator.gpu.requestAdapter === "function") {
-            const adapter = await withTimeout(navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), 2500, "WebGPU timeout");
+            const adapter = await withTimeout(
+              navigator.gpu.requestAdapter({ powerPreference: "high-performance" }),
+              3000,
+              "WebGPU adapter timeout"
+            );
             if (adapter) {
-              const dev = await withTimeout(adapter.requestDevice(), 2500, "WebGPU device timeout");
-              if (dev) { ok = true; try { dev.destroy?.(); } catch {} }
+              const dev = await withTimeout(adapter.requestDevice(), 3000, "WebGPU device timeout");
+              if (dev) {
+                ok = true;
+                try {
+                  dev.lost?.then?.(() => {
+                    if (bgState.hasWebGPU) {
+                      bgState.hasWebGPU = false;
+                      console.warn("[VANTA AI] WebGPU device lost — переключение на WASM при следующем запуске.");
+                    }
+                  });
+                  dev.destroy?.();
+                } catch {}
+              }
             }
           }
-        } catch { ok = false; }
+        } catch {
+          ok = false;
+        }
         bgState.webgpuChecked = true;
         bgState.hasWebGPU = ok;
         return ok;
       }
 
+      async function resolveTargetProfile(mode) {
+        if (mode === "ultra") return PROFILES["mobile-wasm"];
+        if (isIOS || isAndroid) return PROFILES["mobile-wasm"];
+        const webgpuOk = await detectWebGPU();
+        return webgpuOk ? PROFILES["desktop-webgpu"] : PROFILES["mobile-wasm"];
+      }
+
+      /* -------- Transformers.js v4.4 Lazy Loader & Singleton Engine Cache -------- */
       async function loadTransformers() {
-        if (bgState.libPromise) return bgState.libPromise;
-        bgState.libPromise = (async () => {
-          let lastErr = null;
-          for (const url of TF_CDNS) {
-            try {
-              const mod = await withTimeout(import(/* @vite-ignore */ url), CDN_TIMEOUT_MS, "Таймаут загрузки движка");
-              if (mod?.AutoModel && mod?.AutoProcessor && mod?.RawImage) {
-                if (mod.env) {
-                  mod.env.allowLocalModels = false;
-                  mod.env.useBrowserCache = true;
-                  if (mod.env.backends?.onnx?.wasm) {
-                    mod.env.backends.onnx.wasm.proxy = false;
-                    mod.env.backends.onnx.wasm.numThreads = getSafeWasmThreads();
-                  }
+        if (cachedEngine.lib) return cachedEngine.lib;
+        let lastErr = null;
+        for (const url of TF_CDNS) {
+          try {
+            const mod = await withTimeout(import(/* @vite-ignore */ url), CDN_TIMEOUT_MS, "Таймаут загрузки ML-движка");
+            if (mod?.AutoModel && mod?.AutoProcessor && mod?.Tensor) {
+              if (mod.env) {
+                mod.env.allowLocalModels = false;
+                mod.env.useBrowserCache = true;
+                if (mod.env.backends?.onnx?.wasm) {
+                  mod.env.backends.onnx.wasm.proxy = false;
+                  mod.env.backends.onnx.wasm.numThreads = getSafeWasmThreads();
                 }
-                return mod;
               }
-            } catch (err) {
-              lastErr = err;
+              cachedEngine.lib = mod;
+              return mod;
             }
+          } catch (err) {
+            lastErr = err;
           }
-          throw lastErr || new Error("Не удалось загрузить Transformers.js");
-        })();
-        try { return await bgState.libPromise; }
-        catch (err) { bgState.libPromise = null; throw err; }
-      }
-
-      async function disposeActiveModel() {
-        try { await bgState.model?.dispose?.(); } catch {}
-        bgState.model = null;
-        bgState.processor = null;
-        bgState.activeModelKey = null;
-      }
-
-      async function ensureModelLoaded(lib, spec, device, isStale) {
-        const key = `${spec.id}::${spec.dtype}::${device}`;
-        if (bgState.activeModelKey === key && bgState.model && bgState.processor) return;
-
-        await disposeActiveModel();
-        if (isStale()) return;
-
-        const progressMap = new Map();
-        const onProgress = (evt) => {
-          if (isStale() || !evt || evt.status !== "progress" || !evt.file || !(evt.total > 0)) return;
-          progressMap.set(evt.file, { loaded: evt.loaded || 0, total: evt.total });
-          let loaded = 0, total = 0;
-          progressMap.forEach((v) => { loaded += v.loaded; total += v.total; });
-          bgProgressText.textContent = `Загрузка ${spec.label}…`;
-          setDeterminateProgress(8 + Math.min(1, loaded / total) * 68);
-        };
-
-        const modelOpts = {
-          dtype: spec.dtype,
-          device,
-          progress_callback: onProgress,
-        };
-        if (spec.config) modelOpts.config = spec.config;
-
-        bgProgressText.textContent = `Загрузка ${spec.label} (${device.toUpperCase()})…`;
-        const [model, processor] = await withTimeout(
-          Promise.all([
-            lib.AutoModel.from_pretrained(spec.id, modelOpts),
-            lib.AutoProcessor.from_pretrained(spec.id),
-          ]),
-          PROCESS_TIMEOUT_MS,
-          `Таймаут загрузки ${spec.id} (${device})`
-        );
-
-        if (isStale()) {
-          try { await model?.dispose?.(); } catch {}
-          return;
         }
-        bgState.model = model;
-        bgState.processor = processor;
-        bgState.activeModelKey = key;
+        throw lastErr || new Error("Не удалось загрузить @huggingface/transformers");
       }
 
-      async function runInferenceOnDevice(lib, spec, device, rawImage, targetW, targetH, isStale) {
-        await ensureModelLoaded(lib, spec, device, isStale);
-        if (isStale()) return null;
+      async function disposeCachedEngine() {
+        const prevModel = cachedEngine.model;
+        cachedEngine.model = null;
+        cachedEngine.processor = null;
+        cachedEngine.profileKey = null;
+        cachedEngine.profile = null;
+        cachedEngine.backend = null;
+        cachedEngine.ready = false;
+        if (prevModel && typeof prevModel.dispose === "function") {
+          try { await prevModel.dispose(); } catch {}
+        }
+      }
 
-        bgProgressText.textContent = `Обработка (${spec.label} · ${device.toUpperCase()})…`;
-        setDeterminateProgress(80);
+      async function ensureEngineReady(profile, onProgressText, onRealProgress) {
+        // Reuse already loaded singleton if matching profile
+        if (
+          cachedEngine.profileKey === profile.key &&
+          cachedEngine.model &&
+          cachedEngine.ready
+        ) {
+          return cachedEngine;
+        }
 
-        let inputs = null;
-        let outputs = null;
-        let rawOutTensor = null;
-        let maskTensor = null;
-        let maskImg = null;
-        let resizedMask = null;
+        // Deduplicate concurrent loads for the exact same profile
+        if (cachedEngine.loadPromise && cachedEngine.profileKey === profile.key) {
+          return cachedEngine.loadPromise;
+        }
+
+        // Wait for any previous load or dispose old profile before loading a new one (never hold two models)
+        if (cachedEngine.loadPromise) {
+          try { await cachedEngine.loadPromise; } catch {}
+        }
+        if (cachedEngine.profileKey && cachedEngine.profileKey !== profile.key) {
+          await disposeCachedEngine();
+        }
+
+        cachedEngine.profileKey = profile.key;
+        cachedEngine.profile = profile;
+        setEngineState("loading");
+
+        const loadTask = (async () => {
+          try {
+            const lib = await loadTransformers();
+            const progressMap = new Map();
+
+            const onProgress = (evt) => {
+              if (!evt || evt.status !== "progress" || !evt.file || !(evt.total > 0)) return;
+              progressMap.set(evt.file, { loaded: evt.loaded || 0, total: evt.total });
+              let loaded = 0, total = 0;
+              progressMap.forEach((v) => { loaded += v.loaded; total += v.total; });
+              if (total > 0) {
+                const pct = Math.min(99, (loaded / total) * 100);
+                onProgressText?.(`Загрузка ${profile.shortLabel} (${formatSize(loaded)} / ${formatSize(total)})…`);
+                onRealProgress?.(pct);
+              }
+            };
+
+            onProgressText?.(`Загрузка ${profile.label}…`);
+
+            const modelOpts = {
+              device: profile.device,
+              dtype: profile.dtype,
+              model_file_name: profile.modelFileName,
+              progress_callback: onProgress,
+            };
+
+            // Load AutoModel and AutoProcessor separately; allow processor gracefully if repo config differs
+            const modelPromise = lib.AutoModel.from_pretrained(profile.id, modelOpts);
+            const processorPromise = lib.AutoProcessor.from_pretrained(profile.id).catch((err) => {
+              console.warn(`[VANTA AI] AutoProcessor fallback for ${profile.id}:`, err?.message || err);
+              return null;
+            });
+
+            const [model, processor] = await withTimeout(
+              Promise.all([modelPromise, processorPromise]),
+              LOAD_TIMEOUT_MS,
+              `Таймаут загрузки модели ${profile.id}`
+            );
+
+            cachedEngine.model = model;
+            cachedEngine.processor = processor;
+            cachedEngine.backend = profile.device;
+            cachedEngine.ready = true;
+            setEngineState("ready");
+            return cachedEngine;
+          } catch (err) {
+            await disposeCachedEngine();
+            setEngineState("error", err);
+            throw err;
+          } finally {
+            cachedEngine.loadPromise = null;
+          }
+        })();
+
+        cachedEngine.loadPromise = loadTask;
+        return loadTask;
+      }
+
+      /* -------- Stage 1: Aspect-Preserving Letterbox Preprocessing -------- */
+      function readProcessorNormalization(processor, profile) {
+        const fe = processor?.feature_extractor || processor?.image_processor || null;
+        const mean = Array.isArray(fe?.image_mean) && fe.image_mean.length === 3 ? fe.image_mean : profile.defaultMean;
+        const std = Array.isArray(fe?.image_std) && fe.image_std.length === 3 ? fe.image_std : profile.defaultStd;
+        const rescale = typeof fe?.rescale_factor === "number" && fe.rescale_factor > 0 ? fe.rescale_factor : profile.defaultRescale;
+        return { mean, std, rescale };
+      }
+
+      function preprocessLetterbox(srcCanvas, srcW, srcH, profile, processor, lib) {
+        const S = profile.inputSize;
+        const scale = Math.min(S / srcW, S / srcH);
+        const contentW = Math.max(1, Math.min(S, Math.round(srcW * scale)));
+        const contentH = Math.max(1, Math.min(S, Math.round(srcH * scale)));
+        const padX = Math.floor((S - contentW) / 2);
+        const padY = Math.floor((S - contentH) / 2);
+
+        const lbCanvas = document.createElement("canvas");
+        lbCanvas.width = S;
+        lbCanvas.height = S;
+        let tensorData = null;
 
         try {
-          inputs = await bgState.processor(rawImage);
-          if (isStale()) return null;
+          const ctx = lbCanvas.getContext("2d", { willReadFrequently: true });
+          ctx.fillStyle = "#808080";
+          ctx.fillRect(0, 0, S, S);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(srcCanvas, padX, padY, contentW, contentH);
 
-          const inputName =
-            bgState.model?.session?.inputNames?.[0] ||
-            Object.values(bgState.model?.sessions || {})[0]?.inputNames?.[0] ||
-            spec.defaultInput;
+          const imgData = ctx.getImageData(0, 0, S, S);
+          const rgba = imgData.data;
+          const planeSize = S * S;
+          tensorData = new Float32Array(3 * planeSize);
 
+          const { mean, std, rescale } = readProcessorNormalization(processor, profile);
+          const m0 = mean[0], m1 = mean[1], m2 = mean[2];
+          const s0 = 1 / std[0], s1 = 1 / std[1], s2 = 1 / std[2];
+
+          for (let i = 0; i < planeSize; i++) {
+            const o = i * 4;
+            tensorData[i] = (rgba[o] * rescale - m0) * s0;
+            tensorData[planeSize + i] = (rgba[o + 1] * rescale - m1) * s1;
+            tensorData[planeSize * 2 + i] = (rgba[o + 2] * rescale - m2) * s2;
+          }
+
+          const tensor = new lib.Tensor("float32", tensorData, [1, 3, S, S]);
+          return {
+            tensor,
+            meta: { inputSize: S, padX, padY, contentW, contentH },
+          };
+        } finally {
+          releaseCanvas(lbCanvas);
+        }
+      }
+
+      /* -------- Stage 2 & 3: Inference + Unpad + High-Quality Bilinear Resize to Working Size -------- */
+      async function runModelInference(engine, inputTensor, isStale) {
+        const { model, profile } = engine;
+        const inputName =
+          model?.session?.inputNames?.[0] ||
+          Object.values(model?.sessions || {})[0]?.inputNames?.[0] ||
+          profile.defaultInput;
+
+        let outputs = null;
+        let outTensor = null;
+
+        try {
           outputs = await withTimeout(
-            bgState.model({ [inputName]: inputs.pixel_values }),
-            PROCESS_TIMEOUT_MS,
-            `Таймаут инференса ${spec.id} (${device})`
+            model({ [inputName]: inputTensor }),
+            INFER_TIMEOUT_MS,
+            `Таймаут инференса (${profile.shortLabel})`
           );
           if (isStale()) return null;
 
-          setDeterminateProgress(92);
+          const outKey = outputs[profile.outputKey]
+            ? profile.outputKey
+            : outputs.output_image
+              ? "output_image"
+              : outputs.output
+                ? "output"
+                : Object.keys(outputs)[0];
 
-          const outKey = outputs.output_image ? "output_image" : outputs.output ? "output" : Object.keys(outputs)[0];
-          rawOutTensor = outputs[outKey];
-          const first = rawOutTensor[0];
-
-          maskTensor = spec.isLogits
-            ? first.sigmoid().mul(255).to("uint8")
-            : first.mul(255).to("uint8");
-
-          maskImg = await lib.RawImage.fromTensor(maskTensor);
-          resizedMask = await maskImg.resize(targetW, targetH);
-
-          const count = targetW * targetH;
-          const ch = resizedMask.channels || 1;
-          let alpha;
-          if (ch === 1 && resizedMask.data.length === count) {
-            alpha = new Uint8Array(resizedMask.data);
-          } else {
-            alpha = new Uint8Array(count);
-            for (let i = 0; i < count; i++) alpha[i] = resizedMask.data[i * ch];
+          outTensor = outputs[outKey];
+          if (!outTensor || !outTensor.data) {
+            throw new Error("Модель вернула пустой выходной тензор.");
           }
 
-          bgState.backendLabel = `${spec.label} · ${device.toUpperCase()}`;
-          return { alpha, width: targetW, height: targetH };
+          const dims = outTensor.dims || [];
+          const outH = dims.length >= 2 ? dims[dims.length - 2] : profile.inputSize;
+          const outW = dims.length >= 1 ? dims[dims.length - 1] : profile.inputSize;
+          const rawData = outTensor.data;
+          const count = outW * outH;
+
+          // Detect whether outputs are raw logits or already probabilities in [0, 1] (never double-sigmoid!)
+          let minV = Infinity, maxV = -Infinity;
+          const step = Math.max(1, Math.floor(count / 2048));
+          for (let i = 0; i < count; i += step) {
+            const v = rawData[i];
+            if (v < minV) minV = v;
+            if (v > maxV) maxV = v;
+          }
+          const needsSigmoid = minV < -0.02 || maxV > 1.02;
+
+          const prob = new Uint8Array(count);
+          if (needsSigmoid) {
+            for (let i = 0; i < count; i++) {
+              const x = rawData[i];
+              const s = x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x));
+              prob[i] = Math.round(Math.max(0, Math.min(1, s)) * 255);
+            }
+          } else {
+            for (let i = 0; i < count; i++) {
+              prob[i] = Math.round(Math.max(0, Math.min(1, rawData[i])) * 255);
+            }
+          }
+
+          return { prob, outW, outH };
         } finally {
-          try { inputs?.pixel_values?.dispose?.(); } catch {}
-          try { maskTensor?.dispose?.(); } catch {}
-          try { rawOutTensor?.dispose?.(); } catch {}
+          try { outTensor?.dispose?.(); } catch {}
           if (outputs && typeof outputs === "object") {
             Object.values(outputs).forEach((t) => { try { t?.dispose?.(); } catch {} });
           }
-          maskImg = null;
-          resizedMask = null;
         }
       }
 
-      async function runModelWithFallback(lib, mode, rawImage, W, H, isStale) {
-        // iOS: strictly briaai/RMBG-1.4 (FP16) on WASM — zero WebGPU, never loads BiRefNet
-        if (isIOS) {
-          return runInferenceOnDevice(lib, MODELS.rmbg, "wasm", rawImage, W, H, isStale);
-        }
+      // Unpad letterbox margins and resize smoothly to working image resolution (W x H)
+      function unpadAndResizeMask(prob, outW, outH, letterboxMeta, targetW, targetH) {
+        const { inputSize, padX, padY, contentW, contentH } = letterboxMeta;
+        const sx = outW / inputSize;
+        const sy = outH / inputSize;
+        const cropX = padX * sx;
+        const cropY = padY * sy;
+        const cropW = Math.max(1, contentW * sx);
+        const cropH = Math.max(1, contentH * sy);
 
-        const hasWebGPU = await detectWebGPU();
-        if (isStale()) return null;
+        const alpha = new Uint8Array(targetW * targetH);
+        const maxX = outW - 1;
+        const maxY = outH - 1;
 
-        const attempts = [];
-        if (mode === "ultra") {
-          if (hasWebGPU) attempts.push({ spec: MODELS.birefnet, device: "webgpu" });
-          attempts.push({ spec: MODELS.birefnet, device: "wasm" });
-          // Automatic soft fallback to universal RMBG-1.4 (FP16) on any BiRefNet_lite error/OOM
-          if (hasWebGPU) attempts.push({ spec: MODELS.rmbg, device: "webgpu" });
-          attempts.push({ spec: MODELS.rmbg, device: "wasm" });
-        } else {
-          if (hasWebGPU) attempts.push({ spec: MODELS.rmbg, device: "webgpu" });
-          attempts.push({ spec: MODELS.rmbg, device: "wasm" });
-        }
+        for (let y = 0; y < targetH; y++) {
+          const fy = Math.max(0, Math.min(maxY, cropY + ((y + 0.5) / targetH) * cropH - 0.5));
+          const y0 = fy | 0;
+          const y1 = y0 < maxY ? y0 + 1 : maxY;
+          const wy = fy - y0;
+          const row0 = y0 * outW;
+          const row1 = y1 * outW;
+          const dstRow = y * targetW;
 
-        let lastErr = null;
-        let fellBackFromBiRefNet = false;
-        let skipBiRefNet = false;
+          for (let x = 0; x < targetW; x++) {
+            const fx = Math.max(0, Math.min(maxX, cropX + ((x + 0.5) / targetW) * cropW - 0.5));
+            const x0 = fx | 0;
+            const x1 = x0 < maxX ? x0 + 1 : maxX;
+            const wx = fx - x0;
 
-        for (const { spec, device } of attempts) {
-          if (isStale()) return null;
-          if (skipBiRefNet && spec === MODELS.birefnet) continue;
+            const v00 = prob[row0 + x0];
+            const v10 = prob[row0 + x1];
+            const v01 = prob[row1 + x0];
+            const v11 = prob[row1 + x1];
 
-          try {
-            const result = await runInferenceOnDevice(lib, spec, device, rawImage, W, H, isStale);
-            if (result && fellBackFromBiRefNet && spec === MODELS.rmbg) {
-              showToast("BiRefNet недоступен — выполнено через RMBG-1.4 FP16");
-            }
-            return result;
-          } catch (err) {
-            lastErr = err;
-            const errMsg = String(err?.message || err);
-            console.error(
-              `[VANTA AI] Ошибка ${spec.id} (dtype=${spec.dtype}, device=${device}):`,
-              errMsg,
-              err
-            );
-            if (spec === MODELS.birefnet) {
-              fellBackFromBiRefNet = true;
-              // Skip redundant BiRefNet retry on WASM if the model file itself returned 404/network error
-              if (/\b(404|403|not found|failed to fetch)\b/i.test(errMsg)) {
-                skipBiRefNet = true;
-              }
-              if (!isStale()) bgProgressText.textContent = "Переключение на RMBG-1.4 FP16…";
-            } else if (device === "webgpu") {
-              bgState.hasWebGPU = false;
-            }
-            await disposeActiveModel();
+            const top = v00 + (v10 - v00) * wx;
+            const bot = v01 + (v11 - v01) * wx;
+            alpha[dstRow + x] = Math.round(top + (bot - top) * wy);
           }
         }
 
-        throw lastErr || new Error("Все модели не смогли выполнить обработку.");
+        return alpha;
       }
 
+      // Serialized execution with automatic WebGPU -> WASM 512 fallback (no reload required)
+      async function executeSegmentation(srcCanvas, W, H, mode, isStale) {
+        const previousPromise = cachedEngine.inferencePromise;
+        if (previousPromise) {
+          try { await previousPromise; } catch {}
+          if (isStale()) return null;
+        }
+
+        const task = (async () => {
+          const primaryProfile = await resolveTargetProfile(mode);
+          if (isStale()) return null;
+
+          const attempts = primaryProfile.key === "desktop-webgpu"
+            ? [PROFILES["desktop-webgpu"], PROFILES["mobile-wasm"]]
+            : [PROFILES["mobile-wasm"]];
+
+          let lastErr = null;
+          let fellBack = false;
+
+          for (const profile of attempts) {
+            if (isStale()) return null;
+
+            let inputTensor = null;
+            try {
+              const engine = await ensureEngineReady(
+                profile,
+                (txt) => { if (!isStale()) bgProgressText.textContent = txt; },
+                (pct) => { if (!isStale()) setRealProgress(pct); }
+              );
+              if (isStale()) return null;
+
+              setEngineState("processing");
+              setIndeterminateProgress();
+              bgProgressText.textContent = `Обработка (${profile.shortLabel})…`;
+
+              const prep = preprocessLetterbox(srcCanvas, W, H, profile, engine.processor, engine.lib);
+              inputTensor = prep.tensor;
+
+              const rawOut = await runModelInference(engine, inputTensor, isStale);
+              if (!rawOut || isStale()) {
+                setEngineState(cachedEngine.model ? "ready" : "idle");
+                return null;
+              }
+
+              const alpha = unpadAndResizeMask(rawOut.prob, rawOut.outW, rawOut.outH, prep.meta, W, H);
+              bgState.backendLabel = `${profile.shortLabel} · ${profile.device.toUpperCase()}`;
+              setEngineState("ready");
+
+              if (fellBack && profile.key === "mobile-wasm") {
+                showToast("WebGPU недоступен — выполнено на WASM 512");
+              }
+
+              return { alpha, width: W, height: H };
+            } catch (err) {
+              lastErr = err;
+              console.error(`[VANTA AI] Ошибка профиля ${profile.key} (${profile.id}):`, err?.message || err, err);
+
+              if (profile.key === "desktop-webgpu") {
+                bgState.hasWebGPU = false;
+                fellBack = true;
+                await disposeCachedEngine();
+                if (!isStale()) {
+                  setIndeterminateProgress();
+                  bgProgressText.textContent = "WebGPU недоступен — переключение на WASM 512…";
+                }
+                continue;
+              }
+
+              setEngineState("error", err);
+            } finally {
+              try { inputTensor?.dispose?.(); } catch {}
+            }
+          }
+
+          throw lastErr || new Error("Не удалось выполнить удаление фона.");
+        })();
+
+        cachedEngine.inferencePromise = task;
+        try {
+          return await task;
+        } finally {
+          if (cachedEngine.inferencePromise === task) {
+            cachedEngine.inferencePromise = null;
+          }
+        }
+      }
+
+      /* -------- UI Lifecycle Helpers -------- */
       function clearBgResources(keepLastFile = false) {
+        clearPreparedPng();
         if (bgState.beforeUrl) URL.revokeObjectURL(bgState.beforeUrl);
         bgState.beforeUrl = null;
         if (!keepLastFile) bgState.lastFile = null;
@@ -3582,6 +4299,8 @@
         bgState.texturesDirty = false;
         bgState.rawAlpha = null;
         bgState.brushBuf = null;
+        bgState.maskW = 0;
+        bgState.maskH = 0;
         bgState.brushW = 0;
         bgState.brushH = 0;
         bgState.hasEdits = false;
@@ -3597,21 +4316,26 @@
         if (bgState.timerId) { clearInterval(bgState.timerId); bgState.timerId = null; }
       }
 
-      function setDeterminateProgress(pct) {
+      function setIndeterminateProgress() {
+        bgState.hasRealProgress = false;
+        bgProgressBar.classList.add("indeterminate");
+        bgProgressBar.style.width = "0%";
+      }
+
+      function setRealProgress(pct) {
+        const clamped = Math.max(0, Math.min(100, pct));
         if (!bgState.hasRealProgress) {
           bgState.hasRealProgress = true;
           bgProgressBar.classList.remove("indeterminate");
         }
-        bgState.visualPct = Math.max(bgState.visualPct, Math.min(100, pct));
-        bgProgressBar.style.width = `${bgState.visualPct}%`;
+        bgProgressBar.style.width = `${clamped}%`;
       }
 
       function resetBgUI() {
         stopBgTimer();
         bgState.busy = false;
         bgProgressBox.classList.remove("visible");
-        bgProgressBar.classList.add("indeterminate");
-        bgProgressBar.style.width = "0%";
+        setIndeterminateProgress();
         bgWorkspace.classList.remove("visible");
         bgDropzone.style.display = "flex";
         setBrushMode("compare");
@@ -3622,6 +4346,11 @@
         clearBgResources(false);
         bgError.classList.remove("visible");
         resetBgUI();
+        if (cachedEngine.model && cachedEngine.state === "processing") {
+          setEngineState("ready");
+        } else if (!cachedEngine.model) {
+          setEngineState("idle");
+        }
         showToast("Обработка отменена");
       });
 
@@ -3636,24 +4365,21 @@
 
         bgState.busy = true;
         bgState.lastFile = file;
-        bgState.hasRealProgress = false;
-        bgState.visualPct = 0;
+        setIndeterminateProgress();
 
         bgError.classList.remove("visible");
         bgWorkspace.classList.remove("visible");
         bgDropzone.style.display = "none";
         bgProgressBox.classList.add("visible");
-        bgProgressBar.classList.add("indeterminate");
-        bgProgressBar.style.width = "0%";
-        bgProgressText.textContent = "Подготовка модели…";
+        bgProgressText.textContent = cachedEngine.ready ? "Подготовка изображения…" : "Проверка устройства и загрузка модели…";
         bgProgressTimer.textContent = "0.0 сек";
 
         bgState.startTime = performance.now();
         stopBgTimer();
+        // Timer strictly reports real elapsed time — never fabricates progress percentages!
         bgState.timerId = setInterval(() => {
           if (isStale()) return stopBgTimer();
           bgProgressTimer.textContent = `${((performance.now() - bgState.startTime) / 1000).toFixed(1)} сек`;
-          if (bgState.hasRealProgress && bgState.visualPct < 94) setDeterminateProgress(bgState.visualPct + 0.35);
         }, 100);
 
         clearBgResources(true);
@@ -3663,28 +4389,22 @@
         let srcCanvas = null;
 
         try {
-          // On iOS strictly cap at 2560px to guarantee zero Jetsam OOM crashes
-          const maxSide = isIOS ? (bgState.mode === "ultra" ? 2560 : 2048) : (isMobile ? 2560 : 3840);
+          // Bounded working canvas: iOS 2048px (memory safe on iPhone 12 mini), Android 2560px, Desktop 3840px (4K)
+          const maxSide = isIOS ? 2048 : isAndroid ? 2560 : 3840;
           const decoded = await decodeFileToBoundedCanvas(file, maxSide);
           if (isStale()) { releaseCanvas(decoded.canvas); return; }
 
           srcCanvas = decoded.canvas;
           const W = decoded.W, H = decoded.H;
 
-          const previewBlob = await new Promise((resolve) => srcCanvas.toBlob(resolve, "image/jpeg", isIOS ? 0.90 : 0.95));
+          const previewBlob = await new Promise((resolve) =>
+            srcCanvas.toBlob(resolve, "image/jpeg", isIOS ? 0.90 : 0.94)
+          );
           if (isStale()) return;
           bgState.beforeUrl = URL.createObjectURL(previewBlob);
           bgBeforeImg.src = bgState.beforeUrl;
 
-          const lib = await loadTransformers();
-          if (isStale()) return;
-
-          // Build clean RawImage directly from bounded canvas
-          let rawImage = lib.RawImage.fromCanvas(srcCanvas);
-          if (rawImage.channels === 4 && typeof rawImage.rgb === "function") rawImage = rawImage.rgb();
-
-          const maskResult = await runModelWithFallback(lib, bgState.mode, rawImage, W, H, isStale);
-          rawImage = null;
+          const maskResult = await executeSegmentation(srcCanvas, W, H, bgState.mode, isStale);
           if (!maskResult || isStale()) return;
 
           bgState.imgW = W;
@@ -3693,13 +4413,21 @@
           bgState.maskW = maskResult.width;
           bgState.maskH = maskResult.height;
 
-          const brushCap = isIOS ? 512 : isMobile ? 768 : 1024;
+          const brushCap = isIOS ? 512 : isAndroid ? 768 : 1024;
           const bs = Math.min(1, brushCap / Math.max(W, H));
           bgState.brushW = Math.max(1, Math.round(W * bs));
           bgState.brushH = Math.max(1, Math.round(H * bs));
           bgState.brushBuf = new Uint8Array(bgState.brushW * bgState.brushH * 2);
 
-          const uploaded = uploadMattingTextures(srcCanvas, bgState.rawAlpha, bgState.maskW, bgState.maskH, bgState.brushBuf, bgState.brushW, bgState.brushH);
+          const uploaded = uploadMattingTextures(
+            srcCanvas,
+            bgState.rawAlpha,
+            bgState.maskW,
+            bgState.maskH,
+            bgState.brushBuf,
+            bgState.brushW,
+            bgState.brushH
+          );
           if (!uploaded) bgState.texturesDirty = true;
 
           releaseCanvas(srcCanvas);
@@ -3714,11 +4442,13 @@
           bgState.hasResult = true;
 
           renderMattingFrame();
+          // Pre-build PNG File asynchronously so iOS/Android navigator.share() fires synchronously from tap
+          schedulePreparePng(true);
 
           const elapsed = ((performance.now() - bgState.startTime) / 1000).toFixed(1);
           stopBgTimer();
           bgProgressTimer.textContent = `${elapsed} сек`;
-          setDeterminateProgress(100);
+          setRealProgress(100);
 
           bgMeta.textContent = `${W} × ${H} px · PNG · ${bgState.backendLabel} · ${elapsed} сек`;
           setBrushMode("compare");
@@ -3726,7 +4456,6 @@
           bgProgressBox.classList.remove("visible");
           bgWorkspace.classList.add("visible");
           bgState.busy = false;
-          setEngineBadge(`Neural Engine · ${bgState.backendLabel}`, true);
           tg.haptic.success();
           showToast(`Готово за ${elapsed} сек`);
         } catch (err) {
@@ -3735,6 +4464,7 @@
           stopBgTimer();
           clearBgResources(true);
           resetBgUI();
+          setEngineState(cachedEngine.model ? "ready" : "error", err);
           tg.haptic.error();
           bgErrorText.textContent =
             err?.message && err.message.includes("Таймаут")
@@ -3753,14 +4483,83 @@
         resetBgUI();
       });
 
+      // Separate export scenarios:
+      //   Desktop & Telegram Desktop WebView -> download attempt + preview modal with Copy button & RMB hint
+      //   iOS & Android -> synchronous navigator.share({ files: [file] }) when prepared, else safe action sheet
       $("#bgDownloadBtn").addEventListener("click", () => {
         if (!bgState.hasResult) return;
-        bgResultCanvas.toBlob((blob) => {
-          if (!blob) return;
-          saveFile(blob, `${bgState.fileName}-vanta.png`, {
-            title: "VANTA Studio · PNG без фона",
-            toastText: "PNG с прозрачностью сохранён",
+        const filename = `${bgState.fileName}-vanta.png`;
+        const title = "VANTA Studio · PNG без фона";
+
+        if (isIOS || isAndroid) {
+          const readyFile = bgState.readyPngFile;
+          const readyBlob = bgState.readyPngBlob;
+
+          if (readyFile && readyBlob && !bgState.pngDirty && canNativeShareFile(readyFile)) {
+            let p;
+            try {
+              p = navigator.share({ files: [readyFile], title });
+            } catch {
+              openSaveSheet({ blob: readyBlob, file: readyFile, filename, title }, false);
+              return;
+            }
+            p.then(() => {
+              tg.haptic.success();
+            }).catch((err) => {
+              if (err?.name === "AbortError") return;
+              openSaveSheet({ blob: readyBlob, file: readyFile, filename, title }, false);
+            });
+            return;
+          }
+
+          // Fallback when PNG isn't cached yet or File Share API is unavailable
+          bgResultCanvas.toBlob((blob) => {
+            if (!blob) { showToast("Не удалось подготовить PNG"); return; }
+            const file = new File([blob], filename, { type: "image/png" });
+            bgState.readyPngBlob = blob;
+            bgState.readyPngFile = file;
+            bgState.pngDirty = false;
+            if (canNativeShareFile(file)) {
+              openSaveSheet({ blob, file, filename, title }, false);
+            } else {
+              const started = triggerDownload(blob, filename);
+              if (started) { tg.haptic.success(); showToast("Загрузка PNG запущена"); }
+              else showToast("Сохранение не поддерживается в этом браузере");
+            }
+          }, "image/png");
+          return;
+        }
+
+        // Desktop & Telegram Desktop WebView flow
+        const finishDesktopExport = (blob) => {
+          if (!blob) { showToast("Не удалось сформировать PNG"); return; }
+          const started = triggerDownload(blob, filename);
+          openPngPreviewModal({
+            blob,
+            filename,
+            title,
+            width: bgState.imgW,
+            height: bgState.imgH,
           });
+          if (started) {
+            showToast("Загрузка PNG запущена · предпросмотр открыт");
+          } else {
+            showToast("Сохраните PNG из окна предпросмотра");
+          }
+        };
+
+        if (bgState.readyPngBlob && !bgState.pngDirty) {
+          finishDesktopExport(bgState.readyPngBlob);
+          return;
+        }
+
+        bgResultCanvas.toBlob((blob) => {
+          if (blob) {
+            bgState.readyPngBlob = blob;
+            bgState.readyPngFile = new File([blob], filename, { type: "image/png" });
+            bgState.pngDirty = false;
+          }
+          finishDesktopExport(blob);
         }, "image/png");
       });
 
@@ -3876,9 +4675,9 @@
 
         const cw = 250, ch = 132, gap = 24, startX = (1280 - (cw * 3 + gap * 2)) / 2;
         [
-          ["ENGINE", "Neural AI", "RMBG-1.4 & BiRefNet"],
+          ["ENGINE", "BiRefNet", "WebGPU & WASM 512"],
           ["OUTPUT", "4K PNG", "Lossless alpha"],
-          ["SPEED", "Instant", "WebGPU & WASM"],
+          ["LICENSE", "MIT Core", "100% Local AI"],
         ].forEach(([label, value, sub], i) => {
           const x = startX + i * (cw + gap), y = 486;
           roundRectPath(ctx, x, y, cw, ch, 20);
@@ -4150,13 +4949,17 @@
         const w = exp.width, h = exp.height;
         exp.toBlob((blob) => {
           releaseCanvas(exp);
-          if (blob) saveFile(blob, `${mockupState.fileName}-vanta-mockup.png`, { title: "VANTA Studio · Apple Mockup", toastText: `PNG ${w}×${h} сохранён` });
+          if (blob) saveFile(blob, `${mockupState.fileName}-vanta-mockup.png`, {
+            title: "VANTA Studio · Apple Mockup",
+            toastText: `Загрузка PNG ${w}×${h} запущена`,
+          });
         }, "image/png");
       });
 
       $("#mockupCopyBtn").addEventListener("click", () => {
-        if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
-          showToast("Копирование PNG не поддерживается"); return;
+        if (!canCopyPngToClipboard()) {
+          showToast("Копирование PNG не поддерживается");
+          return;
         }
         const exp = renderExportCanvas();
         exp.toBlob(async (blob) => {
@@ -4164,7 +4967,8 @@
           if (!blob) return;
           try {
             await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-            tg.haptic.success(); showToast("Мокап скопирован в буфер обмена");
+            tg.haptic.success();
+            showToast("Мокап скопирован в буфер обмена");
           } catch {
             showToast("Разрешите доступ к буферу обмена");
           }
@@ -4317,7 +5121,10 @@
       convDownloadBtn.addEventListener("click", () => {
         if (!convState.outBlob) return;
         const ext = convState.format === "image/webp" ? "webp" : convState.format === "image/jpeg" ? "jpg" : "png";
-        saveFile(convState.outBlob, `${convState.fileName}-vanta.${ext}`, { title: `VANTA Studio · .${ext.toUpperCase()}`, toastText: `Файл .${ext} сохранён` });
+        saveFile(convState.outBlob, `${convState.fileName}-vanta.${ext}`, {
+          title: `VANTA Studio · .${ext.toUpperCase()}`,
+          toastText: `Загрузка .${ext} запущена`,
+        });
       });
 
       /* ----------------------------- Deterministic Teardown ----------------------------- */
@@ -4331,11 +5138,12 @@
         if (rafId) cancelAnimationFrame(rafId);
         clearTimeout(toastTimer);
         clearTimeout(convDebounce);
+        closePngPreviewModal();
         closeSaveSheet();
         tg.destroy();
         stopBgTimer();
         clearBgResources(false);
-        disposeActiveModel();
+        disposeCachedEngine();
         clearMockupSource();
         releaseCanvas(demoSource);
         releaseCanvas(grainCanvas);
