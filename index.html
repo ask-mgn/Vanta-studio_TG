@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -13,14 +13,25 @@
   <!-- Telegram Mini Apps SDK (zero-dependency, safe outside Telegram) -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
+  <!-- Synchronous platform detection BEFORE first paint to prevent iOS WKWebView GPU blur VRAM spikes -->
   <script>
-    if (
-      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
-      window.innerWidth <= 768
-    ) {
-      document.documentElement.classList.add("is-mobile");
-    }
+    (function () {
+      var ua = navigator.userAgent || "";
+      var tgPlat = "";
+      try {
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.platform) {
+          tgPlat = String(window.Telegram.WebApp.platform).toLowerCase();
+        }
+      } catch (e) {}
+      var isIOS =
+        tgPlat === "ios" ||
+        /iPhone|iPad|iPod/i.test(ua) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var isMobile = isIOS || tgPlat === "android" || /Android/i.test(ua) || window.innerWidth <= 768;
+      if (isIOS) document.documentElement.classList.add("is-ios");
+      if (isMobile) document.documentElement.classList.add("is-mobile");
+      window.__VANTA_BOOT__ = { isIOS: isIOS, isMobile: isMobile };
+    })();
   </script>
 
   <style>
@@ -74,6 +85,11 @@
       background-color: var(--bg);
       overflow-x: clip;
       position: relative;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, [role="button"], input[type="range"] {
+      touch-action: manipulation;
     }
 
     .text-mobile { display: none; }
@@ -101,8 +117,8 @@
       will-change: transform, opacity;
     }
 
+    /* Zero blur / animation GPU layer overhead on iOS WKWebView */
     html.is-ios .ambient-glow {
-      /* Lightweight static gradient on iOS WKWebView to cut GPU layer memory */
       filter: none;
       animation: none;
       will-change: auto;
@@ -195,9 +211,9 @@
       --spot: 0;
     }
 
-    /* Reduce expensive multi-surface blur buffers in iOS WKWebView (saves VRAM) */
+    /* Eliminate expensive multi-surface blur buffers in iOS WKWebView (saves VRAM) */
     html.is-ios .glass-card {
-      background: linear-gradient(180deg, rgba(24, 26, 31, 0.92) 0%, rgba(16, 18, 22, 0.94) 100%);
+      background: linear-gradient(180deg, rgba(24, 26, 31, 0.94) 0%, rgba(15, 17, 21, 0.96) 100%);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
@@ -384,7 +400,7 @@
     }
 
     html.is-ios .tabs {
-      background: rgba(22, 24, 29, 0.92);
+      background: rgba(22, 24, 29, 0.94);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
@@ -1120,6 +1136,12 @@
       transition: opacity 0.2s ease;
     }
 
+    html.is-ios .compare-badge {
+      background: rgba(11, 12, 14, 0.88);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
     .compare-badge.left { left: 12px; }
     .compare-badge.right { right: 12px; }
 
@@ -1262,12 +1284,19 @@
       background: rgba(11, 12, 14, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       font-size: 11px;
       color: var(--text-secondary);
       max-width: calc(100% - 20px);
       text-align: center;
       line-height: 1.35;
       pointer-events: none;
+    }
+
+    html.is-ios .canvas-hint {
+      background: rgba(11, 12, 14, 0.90);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
 
     /* ==================== Converter ==================== */
@@ -1721,7 +1750,7 @@
               </div>
             </div>
 
-            <!-- Contour Density + Magic Brush Studio Panel -->
+            <!-- Contour Density (Morphological Core Lock) + Magic Brush Studio Panel -->
             <div class="refine-panel">
               <div class="refine-block">
                 <div class="control-label">
@@ -1729,7 +1758,7 @@
                   <span class="control-value" id="valEdgeDensity">65%</span>
                 </div>
                 <input type="range" id="rangeEdgeDensity" min="0" max="100" value="65" aria-label="Плотность контура" />
-                <span class="helper-note" id="edgeHelperNote">GPU S-кривая для краёв 0.03–0.90 + Color Decontamination. Тело объекта ≥90% всегда монолитно.</span>
+                <span class="helper-note" id="edgeHelperNote">Morphological Core Lock защищает тело объекта (alpha = 1.0). Ползунок влияет только на внешний контур 2–5 px, отсекая шум &lt;8%.</span>
               </div>
 
               <div class="refine-block">
@@ -2092,10 +2121,11 @@
       <button type="button" class="btn btn-ghost btn-full" id="tgSheetCloseBtn">Отмена</button>
     </div>
   </div>
-
-  <script>
+	<script>
     (() => {
       "use strict";
+
+      const BOOT = window.__VANTA_BOOT__ || { isIOS: false, isMobile: false };
 
       /* ----------------------------- Telegram Mini App Adapter ----------------------------- */
       function useTelegram() {
@@ -2103,8 +2133,8 @@
         const isTelegram = Boolean(wa && wa.initData);
         const platform = isTelegram ? String(wa.platform || "").toLowerCase() : "";
 
-        // Robust iOS / iPadOS / Telegram WKWebView detection
         const isIOS =
+          Boolean(BOOT.isIOS) ||
           platform === "ios" ||
           /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
           (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -2247,13 +2277,14 @@
       const isMobile =
         isIOS ||
         tg.isAndroid ||
+        Boolean(BOOT.isMobile) ||
         /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
         window.innerWidth <= 768;
 
       if (isIOS) document.documentElement.classList.add("is-ios");
       if (isMobile) document.documentElement.classList.add("is-mobile");
 
-      /* ----------------------------- Safe Persistent Cache API (no double-buffer RAM spikes on iOS) ----------------------------- */
+      /* ----------------------------- Safe Persistent Cache API ----------------------------- */
       const ML_CACHE_NAME = "vanta-ml-cache-v1";
       const ML_ASSET_RE = /\.(onnx|bin|wasm|ort)(\?.*)?$/i;
       const ML_HOST_RE = /(cdn\.jsdelivr\.net|unpkg\.com|huggingface\.co|hf\.co|staticimgly\.com)/i;
@@ -2281,7 +2312,7 @@
 
               const resp = await nativeFetch(input, init);
               const contentLen = Number(resp.headers.get("content-length")) || 0;
-              // Prevent iOS WKWebView Jetsam crash from double-buffering huge files in JS heap via clone()
+              // Guard iOS WKWebView Jetsam limit from double-buffering huge files in JS heap via clone()
               if (
                 resp &&
                 resp.ok &&
@@ -2329,7 +2360,7 @@
         trackedBitmaps.clear();
       }
 
-      // Reset temporary Canvas backing store strictly to 1x1 (safe on iOS Safari / WKWebView)
+      // Shrink temporary Canvas backing store strictly to 1x1 to immediately release VRAM on iOS WKWebView
       function releaseCanvas(canvas) {
         if (!canvas) return;
         try {
@@ -2343,6 +2374,7 @@
       let toastTimer = null;
       function showToast(msg) {
         const el = $("#toast");
+        if (!el) return;
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
@@ -2403,13 +2435,13 @@
       }
 
       function getSafeWasmThreads() {
-        if (isIOS) return 1; // Strictly single-threaded WASM on iOS WKWebView
+        if (isIOS) return 1; // Strictly 1-thread WASM on iOS WKWebView
         const hasSAB = Boolean(self.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined");
         if (!hasSAB) return 1;
         return Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 4));
       }
 
-      // Fast header-only dimension peek (<128 KB RAM, avoids decoding 48 MP before resize!)
+      // Header-only EXIF-aware dimension peek (<128 KB RAM — never decodes 48 MP before resize!)
       async function peekImageDimensions(file) {
         try {
           const buf = await file.slice(0, 128 * 1024).arrayBuffer();
@@ -2420,19 +2452,49 @@
           if (len >= 24 && view.getUint32(0) === 0x89504e47 && view.getUint32(4) === 0x0d0a1a0a) {
             return { w: view.getUint32(16), h: view.getUint32(20) };
           }
-          // JPEG (SOF0 / SOF1 / SOF2)
+          // JPEG (SOF0/1/2 + EXIF Orientation 0x0112 swap for portrait iPhone photos)
           if (len >= 4 && view.getUint16(0) === 0xffd8) {
             let offset = 2;
-            while (offset + 9 < len) {
+            let rawW = 0, rawH = 0, orientation = 1;
+            while (offset + 4 < len) {
               if (view.getUint8(offset) !== 0xff) break;
               const marker = view.getUint8(offset + 1);
-              if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
-                return { w: view.getUint16(offset + 7), h: view.getUint16(offset + 5) };
-              }
               if (marker === 0xd8 || marker === 0xd9) { offset += 2; continue; }
+              if (offset + 4 > len) break;
               const segLen = view.getUint16(offset + 2);
               if (segLen < 2) break;
+
+              // APP1 EXIF Orientation parser
+              if (marker === 0xe1 && offset + 14 < len && view.getUint32(offset + 4) === 0x45786966 && view.getUint16(offset + 8) === 0x0000) {
+                const tiff = offset + 10;
+                if (tiff + 8 <= len) {
+                  const little = view.getUint16(tiff) === 0x4949;
+                  const ifdOff = view.getUint32(tiff + 4, little);
+                  const dirPos = tiff + ifdOff;
+                  if (dirPos + 2 <= len) {
+                    const count = view.getUint16(dirPos, little);
+                    for (let i = 0; i < count; i++) {
+                      const entry = dirPos + 2 + i * 12;
+                      if (entry + 12 > len) break;
+                      if (view.getUint16(entry, little) === 0x0112) {
+                        orientation = view.getUint16(entry + 8, little);
+                        break;
+                      }
+                    }
+                  }
+                }
+              }
+
+              if ((marker === 0xc0 || marker === 0xc1 || marker === 0xc2) && offset + 9 < len) {
+                rawH = view.getUint16(offset + 5);
+                rawW = view.getUint16(offset + 7);
+                break;
+              }
               offset += 2 + segLen;
+            }
+            if (rawW > 0 && rawH > 0) {
+              const swapped = orientation >= 5 && orientation <= 8;
+              return swapped ? { w: rawH, h: rawW } : { w: rawW, h: rawH };
             }
           }
           // WebP
@@ -2451,7 +2513,7 @@
         return null;
       }
 
-      // Decode & downscale on millisecond zero so 12-48 MP iPhone camera photos never allocate 192 MB RGBA!
+      // Immediately downscale 12–48 MP camera photos on decode so iOS WKWebView never allocates 192 MB RGBA!
       async function decodeFileToBoundedCanvas(file, maxSide) {
         if (typeof createImageBitmap === "function") {
           const dims = await peekImageDimensions(file);
@@ -2515,9 +2577,8 @@
         neuralBadge.classList.toggle("is-hot", isHot);
       }
 
-      /* ----------------------------- SINGLE SHARED WEBGL2 CONTEXT FOR ENTIRE APP ----------------------------- */
-      // iOS WKWebView strictly limits active WebGL contexts (8-16). We maintain EXACTLY ONE shared context
-      // with two shader programs (matting + mockup 3D) and graceful webglcontextlost recovery.
+      /* ----------------------------- SINGLE SHARED WEBGL2 CONTEXT ----------------------------- */
+      // Strictly ONE WebGL2 instance for the entire app (matting + mockup 3D) with context-loss recovery.
       const sharedGL = {
         canvas: document.createElement("canvas"),
         gl: null,
@@ -2525,14 +2586,15 @@
         initialized: false,
         quadPosBuf: null,
         quadUvBuf: null,
-        // Matting program + textures
+        // Matting program + cached locations + textures
         mattingProg: null,
-        mattingUniforms: null,
+        mattingLoc: null,
         mattingOrigTex: null,
         mattingMaskTex: null,
         mattingBrushTex: null,
-        // Mockup 3D program + buffers + texture
+        // Mockup 3D program + cached locations + buffers + texture
         mockupProg: null,
+        mockupLoc: null,
         mockupPosBuf: null,
         mockupUvBuf: null,
         mockupTex: null,
@@ -2585,24 +2647,24 @@
         sharedGL.quadPosBuf = null;
         sharedGL.quadUvBuf = null;
         sharedGL.mattingProg = null;
-        sharedGL.mattingUniforms = null;
+        sharedGL.mattingLoc = null;
         sharedGL.mattingOrigTex = null;
         sharedGL.mattingMaskTex = null;
         sharedGL.mattingBrushTex = null;
         sharedGL.mockupProg = null;
+        sharedGL.mockupLoc = null;
         sharedGL.mockupPosBuf = null;
         sharedGL.mockupUvBuf = null;
         sharedGL.mockupTex = null;
         sharedGL.initialized = false;
       }
 
-      // Context loss protection: prevent grey screen crash on iOS WKWebView
       sharedGL.canvas.addEventListener("webglcontextlost", (e) => {
         e.preventDefault();
         sharedGL.lost = true;
         nullifySharedGLHandles();
         bgState.texturesDirty = true;
-        console.warn("WebGL2 context lost — switching gracefully to 2D fallback.");
+        console.warn("WebGL2 context lost — graceful 2D fallback activated.");
         if (bgState.hasResult) renderMattingFrame();
         if (activeTab === "mockup") scheduleMockupRender();
       });
@@ -2649,14 +2711,13 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.quadUvBuf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
 
-        // --- Program 1: Single-Pass Studio Matting + S-Curve (0.03..0.90, >=0.90 -> 1.0) + Color Decontamination ---
+        // --- Program 1: Morphological Core Lock + Noise Gate (<0.08) + Soft Edge Color Recovery (<=0.35) ---
         const mattingVs = `#version 300 es
           in vec2 aPos;
           in vec2 aUv;
           out vec2 vUv;
           void main() {
             gl_Position = vec4(aPos, 0.0, 1.0);
-            // Keep top-left origin consistent across Image, rawAlpha, and Magic Brush texSubImage2D
             vUv = vec2(aUv.x, 1.0 - aUv.y);
           }`;
 
@@ -2673,16 +2734,35 @@
           in vec2 vUv;
           out vec4 outColor;
 
-          // S-curve applied STRICTLY inside boundary band (0.03 .. 0.90).
-          // Everything >= 0.90 is unconditionally locked to 1.0 (255) so object body never turns translucent.
-          float refineBoundaryAlpha(float rawA, float density) {
+          void cmpSwap(inout float a, inout float b) {
+            float lo = min(a, b);
+            float hi = max(a, b);
+            a = lo;
+            b = hi;
+          }
+
+          // Exact 8-element median via 19-comparator Batcher odd-even network (zero dynamic indexing)
+          float median8(float s0, float s1, float s2, float s3, float s4, float s5, float s6, float s7) {
+            cmpSwap(s0, s1); cmpSwap(s2, s3); cmpSwap(s4, s5); cmpSwap(s6, s7);
+            cmpSwap(s0, s2); cmpSwap(s1, s3); cmpSwap(s4, s6); cmpSwap(s5, s7);
+            cmpSwap(s1, s2); cmpSwap(s5, s6);
+            cmpSwap(s0, s4); cmpSwap(s1, s5); cmpSwap(s2, s6); cmpSwap(s3, s7);
+            cmpSwap(s2, s4); cmpSwap(s3, s5);
+            cmpSwap(s1, s2); cmpSwap(s3, s4); cmpSwap(s5, s6);
+            return (s3 + s4) * 0.5;
+          }
+
+          // S-curve applied STRICTLY to true outer silhouette boundary (coreConfidence <= 0.55)
+          float shapeOuterEdge(float rawA, float density) {
+            if (rawA < 0.08) return 0.0;
             if (rawA >= 0.90) return 1.0;
-            if (rawA <= 0.03) return 0.0;
-            float low = mix(0.03, 0.25, density);
-            float high = mix(0.90, 0.56, density);
+            float low  = mix(0.08, 0.28, density);
+            float high = mix(0.90, 0.54, density);
             float t = clamp((rawA - low) / max(0.001, high - low), 0.0, 1.0);
             float sCurve = t * t * (3.0 - 2.0 * t);
-            return mix(rawA, sCurve, smoothstep(0.0, 0.14, density));
+            float blend = smoothstep(0.0, 0.12, density);
+            float outA = mix(rawA, sCurve, blend);
+            return outA < 0.08 ? 0.0 : outA;
           }
 
           void main() {
@@ -2690,89 +2770,89 @@
             float rawA = texture(uMaskTex, vUv).r;
             vec2 brush = texture(uBrushTex, vUv).rg;
 
-            float refinedA = refineBoundaryAlpha(rawA, uEdgeDensity);
+            vec2 dirs[8];
+            dirs[0] = vec2( 1.0,        0.0);
+            dirs[1] = vec2( 0.7071068,  0.7071068);
+            dirs[2] = vec2( 0.0,        1.0);
+            dirs[3] = vec2(-0.7071068,  0.7071068);
+            dirs[4] = vec2(-1.0,        0.0);
+            dirs[5] = vec2(-0.7071068, -0.7071068);
+            dirs[6] = vec2( 0.0,       -1.0);
+            dirs[7] = vec2( 0.7071068, -0.7071068);
+
+            // 1. Morphological Core Lock: sample 8 ring points at ~4.5-5.5 px distance
+            float coreRadius = mix(4.5, 5.5, uRefineBoost);
+            vec2 coreStep = coreRadius * uTexelSize;
+            float n0 = texture(uMaskTex, clamp(vUv + dirs[0] * coreStep, vec2(0.0), vec2(1.0))).r;
+            float n1 = texture(uMaskTex, clamp(vUv + dirs[1] * coreStep, vec2(0.0), vec2(1.0))).r;
+            float n2 = texture(uMaskTex, clamp(vUv + dirs[2] * coreStep, vec2(0.0), vec2(1.0))).r;
+            float n3 = texture(uMaskTex, clamp(vUv + dirs[3] * coreStep, vec2(0.0), vec2(1.0))).r;
+            float n4 = texture(uMaskTex, clamp(vUv + dirs[4] * coreStep, vec2(0.0), vec2(1.0))).r;
+            float n5 = texture(uMaskTex, clamp(vUv + dirs[5] * coreStep, vec2(0.0), vec2(1.0))).r;
+            float n6 = texture(uMaskTex, clamp(vUv + dirs[6] * coreStep, vec2(0.0), vec2(1.0))).r;
+            float n7 = texture(uMaskTex, clamp(vUv + dirs[7] * coreStep, vec2(0.0), vec2(1.0))).r;
+
+            float coreMean = (n0 + n1 + n2 + n3 + n4 + n5 + n6 + n7) * 0.125;
+            float coreMedian = median8(n0, n1, n2, n3, n4, n5, n6, n7);
+            float coreConfidence = 0.5 * (coreMean + coreMedian);
+
+            float refinedA;
+            if (rawA < 0.08) {
+              // Hard noise gate removes invisible Q8 dust around silhouette & crisp cutouts
+              refinedA = 0.0;
+            } else if (coreConfidence > 0.55) {
+              // Inside object body (fur, clothes, textured interior) — lock unconditionally to 1.0!
+              refinedA = 1.0;
+            } else {
+              // True outer silhouette boundary (2-5 px): contour density slider acts ONLY here
+              refinedA = shapeOuterEdge(rawA, uEdgeDensity);
+            }
+
             float finalA = mix(refinedA, brush.r, brush.g);
+            if (brush.g < 0.05 && finalA < 0.08) {
+              finalA = 0.0;
+            }
+
             vec3 finalRgb = origRgb;
 
-            // Color Decontamination strictly inside fuzzy edge pixels (0.03 < finalA < 0.95)
-            float edgeBand =
-              smoothstep(0.03, 0.22, finalA) *
-              smoothstep(0.95, 0.58, finalA) *
-              (1.0 - brush.g);
+            // 2. Gentle foreground color recovery ONLY in narrow band (0.18 < alpha < 0.82), weight <= 0.35
+            // Pulls strictly from nearest guaranteed opaque pixels (alpha > 0.92). NO background unmixing!
+            if (finalA > 0.18 && finalA < 0.82 && brush.g < 0.05) {
+              vec3 bestColor = origRgb;
+              bool foundOpaque = false;
 
-            if (edgeBand > 0.005) {
-              vec3 fgSum = vec3(0.0);
-              float fgW = 0.0;
-              vec3 bgSum = vec3(0.0);
-              float bgW = 0.0;
+              for (int ring = 1; ring <= 3; ring++) {
+                float rPx = float(ring) * 2.0;
+                vec2 rStep = rPx * uTexelSize;
+                vec3 ringSum = vec3(0.0);
+                float ringCount = 0.0;
 
-              // Fast 8-direction ring; second ring enabled on HD+ Edge Refine for studio hair/fur separation
-              vec2 dirs[8];
-              dirs[0] = vec2( 1.0,  0.0);
-              dirs[1] = vec2( 0.7071068,  0.7071068);
-              dirs[2] = vec2( 0.0,  1.0);
-              dirs[3] = vec2(-0.7071068,  0.7071068);
-              dirs[4] = vec2(-1.0,  0.0);
-              dirs[5] = vec2(-0.7071068, -0.7071068);
-              dirs[6] = vec2( 0.0, -1.0);
-              dirs[7] = vec2( 0.7071068, -0.7071068);
-
-              float r1 = mix(2.5, 2.0, uRefineBoost);
-              for (int i = 0; i < 8; i++) {
-                vec2 suv = clamp(vUv + dirs[i] * r1 * uTexelSize, vec2(0.0), vec2(1.0));
-                float na = texture(uMaskTex, suv).r;
-                vec3 nc = texture(uOrigTex, suv).rgb;
-                if (na > 0.82) {
-                  float w = na * na;
-                  fgSum += nc * w;
-                  fgW += w;
-                } else if (na < 0.14) {
-                  float ia = 1.0 - na;
-                  float w = ia * ia;
-                  bgSum += nc * w;
-                  bgW += w;
-                }
-              }
-
-              if (uRefineBoost > 0.5) {
-                float r2 = 5.5;
-                for (int i = 0; i < 8; i += 2) {
-                  vec2 suv = clamp(vUv + dirs[i] * r2 * uTexelSize, vec2(0.0), vec2(1.0));
+                for (int i = 0; i < 8; i++) {
+                  vec2 suv = clamp(vUv + dirs[i] * rStep, vec2(0.0), vec2(1.0));
                   float na = texture(uMaskTex, suv).r;
-                  vec3 nc = texture(uOrigTex, suv).rgb;
-                  if (na > 0.84) {
-                    float w = na * na * 0.55;
-                    fgSum += nc * w;
-                    fgW += w;
-                  } else if (na < 0.12) {
-                    float ia = 1.0 - na;
-                    float w = ia * ia * 0.55;
-                    bgSum += nc * w;
-                    bgW += w;
+                  if (na > 0.92) {
+                    ringSum += texture(uOrigTex, suv).rgb;
+                    ringCount += 1.0;
                   }
                 }
+
+                if (ringCount > 0.0) {
+                  bestColor = ringSum / ringCount;
+                  foundOpaque = true;
+                  break;
+                }
               }
 
-              if (fgW > 0.01) {
-                vec3 estFg = fgSum / fgW;
-                vec3 cleanFg = estFg;
-
-                if (bgW > 0.01 && finalA > 0.10) {
-                  vec3 estBg = bgSum / bgW;
-                  vec3 unmixed = clamp((origRgb - (1.0 - finalA) * estBg) / max(finalA, 0.14), 0.0, 1.0);
-                  float trustUnmix = smoothstep(0.14, 0.54, finalA);
-                  cleanFg = mix(estFg, unmixed, trustUnmix * 0.52);
-                }
-
-                float strength = mix(0.84, 0.40, smoothstep(0.16, 0.82, finalA)) * mix(0.85, 1.0, uRefineBoost);
-                finalRgb = mix(origRgb, cleanFg, clamp(edgeBand * strength, 0.0, 1.0));
+              if (foundOpaque) {
+                float band = smoothstep(0.18, 0.38, finalA) * smoothstep(0.82, 0.62, finalA);
+                float blendW = clamp(band * 0.35, 0.0, 0.35);
+                finalRgb = mix(origRgb, bestColor, blendW);
               }
             }
 
-            if (finalA < 0.002) {
+            if (finalA <= 0.002) {
               outColor = vec4(0.0);
             } else {
-              // Premultiplied output for rock-solid WebKit 2D canvas compositing & straight-alpha PNG export
               outColor = vec4(finalRgb * finalA, finalA);
             }
           }`;
@@ -2788,7 +2868,7 @@
           gl.deleteShader(mfs);
           if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
             sharedGL.mattingProg = prog;
-            sharedGL.mattingUniforms = {
+            sharedGL.mattingLoc = {
               uOrigTex: gl.getUniformLocation(prog, "uOrigTex"),
               uMaskTex: gl.getUniformLocation(prog, "uMaskTex"),
               uBrushTex: gl.getUniformLocation(prog, "uBrushTex"),
@@ -2799,6 +2879,7 @@
               aUv: gl.getAttribLocation(prog, "aUv"),
             };
           } else {
+            console.warn("matting link error:", gl.getProgramInfoLog(prog));
             gl.deleteProgram(prog);
           }
         }
@@ -2838,11 +2919,18 @@
           gl.deleteShader(kfs);
           if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
             sharedGL.mockupProg = prog;
+            sharedGL.mockupLoc = {
+              uTex: gl.getUniformLocation(prog, "uTex"),
+              uSheen: gl.getUniformLocation(prog, "uSheen"),
+              aPos: gl.getAttribLocation(prog, "aPos"),
+              aUv: gl.getAttribLocation(prog, "aUv"),
+            };
             sharedGL.mockupPosBuf = gl.createBuffer();
             sharedGL.mockupUvBuf = gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.mockupUvBuf);
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
           } else {
+            console.warn("mockup link error:", gl.getProgramInfoLog(prog));
             gl.deleteProgram(prog);
           }
         }
@@ -3026,16 +3114,25 @@
         if (e.target === tgSaveSheet) closeSaveSheet();
       });
 
-      // Strictly synchronous navigator.share({ files }) call inside click handler for iOS user-gesture
-      tgSheetShareBtn.addEventListener("click", async () => {
+      // Strictly synchronous navigator.share({ files }) call on click for iOS transient user gesture
+      tgSheetShareBtn.addEventListener("click", () => {
         if (!pendingSave) return;
         const entry = pendingSave;
+        let sharePromise;
         try {
-          await navigator.share({ files: [entry.file], title: entry.title });
+          sharePromise = navigator.share({ files: [entry.file], title: entry.title });
+        } catch {
+          triggerDownload(entry.blob, entry.filename);
+          tg.haptic.success();
+          showToast("Файл передан на скачивание");
+          closeSaveSheet();
+          return;
+        }
+        sharePromise.then(() => {
           tg.haptic.success();
           showToast("Файл готов к сохранению");
           closeSaveSheet();
-        } catch (err) {
+        }).catch((err) => {
           if (err?.name === "AbortError") {
             closeSaveSheet();
             return;
@@ -3044,7 +3141,7 @@
           tg.haptic.success();
           showToast("Файл передан на скачивание");
           closeSaveSheet();
-        }
+        });
       });
 
       tgSheetDownloadBtn.addEventListener("click", async () => {
@@ -3083,7 +3180,7 @@
           return;
         }
 
-        // Always use bottom sheet on iOS Telegram so navigator.share runs synchronously on tap
+        // Always open bottom sheet on iOS Telegram so navigator.share executes synchronously on user tap
         if (isIOS && canNativeShareFile(file)) {
           openSaveSheet({ blob, file, filename, title }, false);
           return;
@@ -3269,7 +3366,7 @@
       window.addEventListener("dragover", (e) => e.preventDefault());
       window.addEventListener("drop", (e) => e.preventDefault());
 
-      /* ----------------------------- Tabs (with strict VRAM cleanup on tab switch) ----------------------------- */
+      /* ----------------------------- Tabs (with strict VRAM cleanup) ----------------------------- */
       let activeTab = "bg";
       const tabButtons = $$(".tab-btn");
       const tabIndicator = $("#tabIndicator");
@@ -3288,7 +3385,7 @@
         const prevTab = activeTab;
         activeTab = id;
 
-        // Release inactive tab's WebGL textures immediately (vital for iPhone 4 GB RAM!)
+        // Release inactive tab's WebGL textures immediately to stay well under iPhone WKWebView limit
         if (prevTab === "mockup") {
           deleteMockupTexture();
           shrinkSharedGLCanvas();
@@ -3336,11 +3433,11 @@
       });
 
       /* ===================================================================
-         TAB 1: ZERO-CRASH AI BACKGROUND REMOVAL + SHARED WEBGL2 MATTING
+         TAB 1: AI BACKGROUND REMOVAL · SMART BACKEND ROUTING + SHARED WEBGL2
                 - iOS Kill-Switch: NO WebGPU, NO eager warm-up, strictly lazy 1-thread WASM
-                - Compact quantized model (isnet_quint8 <=40MB, inference <=1024px)
-                - "Ultra 4K" becomes "HD+ Edge Refine" on iOS (same light model + 2560px GPU edge refine)
-                - Single shared WebGL2 context with S-curve [0.03..0.90] (>=0.90 -> 1.0) & Color Decontamination
+                - Desktop + WebGPU Ultra 4K: BiRefNet Lite FP16 (0.5–1.5s)
+                - iOS / Mobile / No-WebGPU (incl. Telegram Desktop WebView): fast Q8 (~1.5–3s)
+                - Morphological Core Lock + Hard Noise Cutoff (0.08) + Soft Edge Color Recovery (<=0.35)
          =================================================================== */
       const HF_CDNS = [
         "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1",
@@ -3352,6 +3449,7 @@
       ];
       const CDN_TIMEOUT_MS = 10000;
       const PROCESS_TIMEOUT_MS = 65000;
+      const EDGE_HELPER_DEFAULT = "Morphological Core Lock защищает тело объекта (alpha = 1.0). Ползунок влияет только на внешний контур 2–5 px, отсекая шум <8%.";
 
       const bgState = {
         mode: isIOS || isMobile ? "express" : "ultra",
@@ -3422,7 +3520,7 @@
       function syncBgModeUI() {
         btnModeUltra.disabled = false;
         btnModeUltra.textContent = isIOS ? "HD+ Edge" : "Ultra 4K";
-        btnModeUltra.title = isIOS ? "HD+ Edge Refine — лёгкая модель + усиленный GPU-контур до 2560px" : "";
+        btnModeUltra.title = isIOS ? "HD+ Edge Refine — быстрая Q8-модель + усиленный GPU-контур до 2560px" : "";
 
         $$("[data-ai-mode]").forEach((b) => {
           b.classList.toggle("active", b.dataset.aiMode === bgState.mode);
@@ -3431,13 +3529,13 @@
         if (isIOS) {
           bgModeHint.textContent =
             bgState.mode === "ultra"
-              ? "HD+ Edge Refine: лёгкая квантованная модель + усиленный GPU-контур до 2560px (безопасно для iPhone)"
-              : "Быстрый режим под 1.5–2.5 сек · минимум ОЗУ и чистые края без ореола";
+              ? "HD+ Edge Refine: быстрая Q8-модель + Morphological Core Lock до 2560px (безопасно для iPhone)"
+              : "Быстрый режим 1.5–2.5 сек · минимум ОЗУ и чистые края без ореола";
         } else {
           bgModeHint.textContent =
             bgState.mode === "ultra"
-              ? "Максимальная точность для кожи, рук, волос и сложных предметов"
-              : "Ускоренная квантованная обработка с сохранением чёткого контура";
+              ? "WebGPU FP16 при наличии видеокарты или быстрый WASM Q8 + WebGL2-шейдер на полном разрешении"
+              : "Ускоренная квантованная обработка с защитой тела объекта";
         }
       }
       syncBgModeUI();
@@ -3466,83 +3564,126 @@
       });
 
       /* -------- Upload / Re-upload Matting Textures into Single Shared WebGL2 Context -------- */
-      function uploadMattingTexturesFromSource(sourceEl, W, H, rawAlpha, maskW, maskH, brushBuf, brushW, brushH) {
+      function uploadMattingTexturesFromSource(sourceEl, rawAlpha, maskW, maskH, brushBuf, brushW, brushH) {
         const gl = ensureSharedGL();
         if (!gl || !sharedGL.mattingProg) return false;
         deleteMattingTextures();
 
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        try {
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+          gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 
-        // 1. Original image texture (RGBA8)
-        sharedGL.mattingOrigTex = gl.createTexture();
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingOrigTex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
+          // 1. Original image texture (RGBA8)
+          sharedGL.mattingOrigTex = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingOrigTex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
 
-        // 2. Compact AI mask texture (R8 — 4x smaller VRAM footprint!)
-        sharedGL.mattingMaskTex = gl.createTexture();
-        gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingMaskTex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, maskW, maskH, 0, gl.RED, gl.UNSIGNED_BYTE, rawAlpha);
+          // 2. Compact AI mask texture (R8 — 4x smaller VRAM!)
+          sharedGL.mattingMaskTex = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingMaskTex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, maskW, maskH, 0, gl.RED, gl.UNSIGNED_BYTE, rawAlpha);
 
-        // 3. Magic Brush override texture (RG8)
-        sharedGL.mattingBrushTex = gl.createTexture();
-        gl.activeTexture(gl.TEXTURE2);
-        gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingBrushTex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, brushW, brushH, 0, gl.RG, gl.UNSIGNED_BYTE, brushBuf);
+          // 3. Magic Brush override texture (RG8)
+          sharedGL.mattingBrushTex = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE2);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingBrushTex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, brushW, brushH, 0, gl.RG, gl.UNSIGNED_BYTE, brushBuf);
 
-        bgState.texturesDirty = false;
-        return true;
+          if (gl.getError() === gl.OUT_OF_MEMORY) {
+            deleteMattingTextures();
+            return false;
+          }
+
+          bgState.texturesDirty = false;
+          return true;
+        } catch (err) {
+          console.warn("Texture upload failed, falling back to 2D:", err);
+          deleteMattingTextures();
+          return false;
+        }
       }
 
-      function refineEdgeAlphaJS(rawByte, densityPct) {
-        const rawA = rawByte / 255;
-        if (rawA >= 0.90) return 255;
-        if (rawA <= 0.03) return 0;
-        const d = Math.max(0, Math.min(1, densityPct / 100));
-        const low = 0.03 + (0.25 - 0.03) * d;
-        const high = 0.90 + (0.56 - 0.90) * d;
+      /* -------- Matching 2D Fallback (Morphological Core Lock + Noise Gate 0.08) -------- */
+      const RING_DX = [1, 0.7071068, 0, -0.7071068, -1, -0.7071068, 0, 0.7071068];
+      const RING_DY = [0, 0.7071068, 1, 0.7071068, 0, -0.7071068, -1, -0.7071068];
+      const ringScratch = new Float32Array(8);
+
+      function shapeOuterEdgeJS(rawA, density) {
+        if (rawA < 0.08) return 0;
+        if (rawA >= 0.90) return 1;
+        const low = 0.08 + (0.28 - 0.08) * density;
+        const high = 0.90 + (0.54 - 0.90) * density;
         const t = Math.max(0, Math.min(1, (rawA - low) / Math.max(0.001, high - low)));
         const sCurve = t * t * (3 - 2 * t);
-        const blend = d >= 0.14 ? 1 : (d / 0.14) * (d / 0.14) * (3 - 2 * (d / 0.14));
-        return Math.round((rawA * (1 - blend) + sCurve * blend) * 255);
+        const blend = density >= 0.12 ? 1 : (density / 0.12) * (density / 0.12) * (3 - 2 * (density / 0.12));
+        const outA = rawA * (1 - blend) + sCurve * blend;
+        return outA < 0.08 ? 0 : outA;
       }
 
       function renderMattingFallback2D() {
         if (!bgBeforeImg.complete || !bgBeforeImg.naturalWidth || !bgState.rawAlpha) return;
         const W = bgState.imgW;
         const H = bgState.imgH;
-        bgResultCanvas.width = W;
-        bgResultCanvas.height = H;
+        if (bgResultCanvas.width !== W || bgResultCanvas.height !== H) {
+          bgResultCanvas.width = W;
+          bgResultCanvas.height = H;
+        }
         bgResultCtx2d.clearRect(0, 0, W, H);
         bgResultCtx2d.drawImage(bgBeforeImg, 0, 0, W, H);
         const imgData = bgResultCtx2d.getImageData(0, 0, W, H);
         const dst = imgData.data;
-        const { rawAlpha, maskW, maskH, brushBuf, brushW, brushH, edgeDensity } = bgState;
+        const { rawAlpha, maskW, maskH, brushBuf, brushW, brushH, edgeDensity, refineBoost } = bgState;
+        const density = Math.max(0, Math.min(1, edgeDensity / 100));
+        const rCoreX = (4.5 + refineBoost) * (maskW / Math.max(1, W));
+        const rCoreY = (4.5 + refineBoost) * (maskH / Math.max(1, H));
+
         for (let y = 0; y < H; y++) {
-          const my = Math.min(maskH - 1, (y * maskH / H) | 0);
+          const myF = (y * maskH) / H;
+          const my = Math.min(maskH - 1, myF | 0);
           const by = Math.min(brushH - 1, (y * brushH / H) | 0);
           for (let x = 0; x < W; x++) {
-            const mx = Math.min(maskW - 1, (x * maskW / W) | 0);
+            const mxF = (x * maskW) / W;
+            const mx = Math.min(maskW - 1, mxF | 0);
+            const rawA = rawAlpha[my * maskW + mx] / 255;
+
+            let refinedA;
+            if (rawA < 0.08) {
+              refinedA = 0;
+            } else {
+              let sum = 0;
+              for (let k = 0; k < 8; k++) {
+                const sx = Math.max(0, Math.min(maskW - 1, Math.round(mxF + RING_DX[k] * rCoreX)));
+                const sy = Math.max(0, Math.min(maskH - 1, Math.round(myF + RING_DY[k] * rCoreY)));
+                const sv = rawAlpha[sy * maskW + sx] / 255;
+                ringScratch[k] = sv;
+                sum += sv;
+              }
+              ringScratch.sort();
+              const coreConf = 0.5 * (sum * 0.125 + 0.5 * (ringScratch[3] + ringScratch[4]));
+              refinedA = coreConf > 0.55 ? 1 : shapeOuterEdgeJS(rawA, density);
+            }
+
             const bx = Math.min(brushW - 1, (x * brushW / W) | 0);
-            const baseA = refineEdgeAlphaJS(rawAlpha[my * maskW + mx], edgeDensity);
             const bi = (by * brushW + bx) * 2;
             const bw = brushBuf ? brushBuf[bi + 1] / 255 : 0;
-            dst[(y * W + x) * 4 + 3] = bw === 0 ? baseA : Math.round(baseA * (1 - bw) + brushBuf[bi] * bw);
+            let finalA = bw === 0 ? refinedA : refinedA * (1 - bw) + (brushBuf[bi] / 255) * bw;
+            if (bw < 0.05 && finalA < 0.08) finalA = 0;
+            dst[(y * W + x) * 4 + 3] = Math.round(finalA * 255);
           }
         }
         bgResultCtx2d.putImageData(imgData, 0, 0);
@@ -3551,12 +3692,10 @@
       function renderMattingFrame() {
         if (!bgState.hasResult) return;
 
-        // Re-upload textures seamlessly if returning from another tab on iOS or after webglcontextrestored
+        // Re-upload textures seamlessly after tab switch on iOS or webglcontextrestored
         if (bgState.texturesDirty && bgBeforeImg.complete && bgBeforeImg.naturalWidth > 0 && bgState.rawAlpha && bgState.brushBuf) {
           uploadMattingTexturesFromSource(
             bgBeforeImg,
-            bgState.imgW,
-            bgState.imgH,
             bgState.rawAlpha,
             bgState.maskW,
             bgState.maskH,
@@ -3580,7 +3719,7 @@
           gl.clear(gl.COLOR_BUFFER_BIT);
           gl.useProgram(sharedGL.mattingProg);
 
-          const u = sharedGL.mattingUniforms;
+          const u = sharedGL.mattingLoc;
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingOrigTex);
           gl.uniform1i(u.uOrigTex, 0);
@@ -3632,19 +3771,21 @@
           subBuf.set(bgState.brushBuf.subarray(srcOff, srcOff + subW * 2), y * subW * 2);
         }
 
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
         gl.activeTexture(gl.TEXTURE2);
         gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingBrushTex);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, minX, minY, subW, subH, gl.RG, gl.UNSIGNED_BYTE, subBuf);
       }
 
-      // 60 FPS uniform-only update — NO texture recreation!
+      // 60–120 FPS uniform-only GPU update — ZERO texture recreation, ZERO CPU loop!
       let edgeRaf = null;
       rangeEdgeDensity.addEventListener("input", () => {
         const val = Number(rangeEdgeDensity.value);
         bgState.edgeDensity = val;
         valEdgeDensity.textContent = `${val}%`;
-        edgeHelperNote.textContent = "GPU S-кривая для краёв 0.03–0.90 + Color Decontamination. Тело объекта ≥90% всегда монолитно.";
+        edgeHelperNote.textContent = EDGE_HELPER_DEFAULT;
         if (!edgeRaf) {
           edgeRaf = requestAnimationFrame(() => {
             edgeRaf = null;
@@ -3697,6 +3838,8 @@
         bgState.brushBuf.fill(0);
         const gl = sharedGL.gl;
         if (gl && !sharedGL.lost && sharedGL.mattingBrushTex) {
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
           gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
           gl.activeTexture(gl.TEXTURE2);
           gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingBrushTex);
@@ -3863,7 +4006,7 @@
         if (e.key === "ArrowRight") { e.preventDefault(); setSplit(bgState.split + 3); }
       });
 
-      /* -------- WebGPU Kill-Switch on iOS (NO navigator.gpu touch on iOS WKWebView!) -------- */
+      /* -------- Hard WebGPU Kill-Switch on iOS (never touches navigator.gpu!) -------- */
       async function detectWebGPU() {
         if (isIOS) {
           bgState.webgpuInfo = { supported: false, checked: true };
@@ -3893,7 +4036,7 @@
         return supported;
       }
 
-      /* -------- COMPACT QUANTIZED ENGINE: @imgly/background-removal@1.7.0 (isnet_quint8, 1-thread CPU WASM on iOS) -------- */
+      /* -------- FAST QUANTIZED Q8 ENGINE (@imgly/background-removal, isnet_quint8) -------- */
       async function loadImglyLib() {
         if (bgState.imglyPromise) return bgState.imglyPromise;
         bgState.imglyPromise = (async () => {
@@ -3943,7 +4086,7 @@
                 bgProgressText.textContent = bgState.mode === "ultra" ? "HD+ Edge обработка…" : "WASM Q8 обработка…";
                 setDeterminateProgress(58 + ratio * 34);
               } else {
-                bgProgressText.textContent = "Загрузка компактной модели…";
+                bgProgressText.textContent = "Загрузка компактной Q8-модели…";
                 setDeterminateProgress(8 + ratio * 48);
               }
             },
@@ -3992,7 +4135,7 @@
         }
       }
 
-      /* -------- DESKTOP ENGINE: @huggingface/transformers (WebGPU Ultra / Quantized RMBG-1.4 q8 on WASM) -------- */
+      /* -------- DESKTOP GPU ENGINE (@huggingface/transformers — WebGPU FP16) -------- */
       async function loadTransformersLib() {
         if (bgState.libPromise) return bgState.libPromise;
         bgState.libPromise = (async () => {
@@ -4031,23 +4174,7 @@
         }
       }
 
-      function getDesktopModelPlan(mode, hasWebGPU) {
-        // Strict rule: if NOT WebGPU (i.e. WASM), ALWAYS use compact quantized q8 model <= 1024px!
-        if (!hasWebGPU) {
-          return [
-            {
-              key: "rmbg-14-wasm-q8",
-              id: "briaai/RMBG-1.4",
-              size: 1024,
-              opts: { device: "wasm", dtype: "q8", config: { model_type: "custom" } },
-              norm: "rmbg",
-              isLogits: false,
-              defaultInput: "input",
-              backendLabel: "WASM Q8",
-            },
-          ];
-        }
-
+      function getDesktopGpuPlan(mode) {
         if (mode === "ultra") {
           return [
             {
@@ -4061,18 +4188,17 @@
               backendLabel: "WebGPU FP16",
             },
             {
-              key: "rmbg-14-wasm-q8",
+              key: "rmbg-14-webgpu",
               id: "briaai/RMBG-1.4",
               size: 1024,
-              opts: { device: "wasm", dtype: "q8", config: { model_type: "custom" } },
+              opts: { device: "webgpu", dtype: "fp32", config: { model_type: "custom" } },
               norm: "rmbg",
               isLogits: false,
               defaultInput: "input",
-              backendLabel: "WASM Q8",
+              backendLabel: "WebGPU",
             },
           ];
         }
-
         return [
           {
             key: "rmbg-14-webgpu",
@@ -4083,16 +4209,6 @@
             isLogits: false,
             defaultInput: "input",
             backendLabel: "WebGPU",
-          },
-          {
-            key: "rmbg-14-wasm-q8",
-            id: "briaai/RMBG-1.4",
-            size: 1024,
-            opts: { device: "wasm", dtype: "q8", config: { model_type: "custom" } },
-            norm: "rmbg",
-            isLogits: false,
-            defaultInput: "input",
-            backendLabel: "WASM Q8",
           },
         ];
       }
@@ -4285,14 +4401,11 @@
         return { alpha: norm, width: mw, height: mh };
       }
 
-      async function runDesktopTransformersEngine(srcCanvas, isStale) {
-        const hasWebGPU = await detectWebGPU();
-        if (isStale()) return null;
-
+      async function runDesktopWebGPUEngine(srcCanvas, isStale) {
         const lib = await loadTransformersLib();
         if (isStale()) return null;
 
-        const plan = getDesktopModelPlan(bgState.mode, hasWebGPU);
+        const plan = getDesktopGpuPlan(bgState.mode);
         const progressMap = new Map();
         const ordered = [...plan];
         const loadedIdx = ordered.findIndex((p) => p.key === bgState.loadedModelKey && bgState.loadedModel);
@@ -4309,7 +4422,7 @@
           try {
             if (bgState.loadedModelKey !== spec.key || !bgState.loadedModel) {
               await disposeLoadedModel();
-              bgProgressText.textContent = "Подготовка Neural Engine…";
+              bgProgressText.textContent = "Загрузка GPU-модели…";
               const model = await withTimeout(
                 lib.AutoModel.from_pretrained(spec.id, {
                   ...spec.opts,
@@ -4320,7 +4433,6 @@
                       let sumL = 0, sumT = 0;
                       progressMap.forEach((v) => { sumL += v.loaded; sumT += v.total; });
                       const ratio = Math.min(1, sumL / sumT);
-                      bgProgressText.textContent = "Подготовка Neural Engine…";
                       setDeterminateProgress(8 + ratio * 66);
                     }
                   },
@@ -4356,11 +4468,8 @@
             bgState.activeBackendLabel = spec.backendLabel;
             return extractCompactAlphaMask(outputs, spec);
           } catch (err) {
-            console.warn("Fallback from model:", spec.key, err);
+            console.warn("WebGPU fallback from:", spec.key, err);
             lastErr = err;
-            if (spec.opts.device === "webgpu") {
-              bgState.webgpuInfo = { supported: false, checked: true };
-            }
             await disposeLoadedModel();
           } finally {
             try { if (inputTensor && typeof inputTensor.dispose === "function") inputTensor.dispose(); } catch { /* ignore */ }
@@ -4373,31 +4482,36 @@
             } catch { /* ignore */ }
           }
         }
-        throw lastErr || new Error("Не удалось выполнить сегментацию");
+        // Mark WebGPU unavailable for this session so caller routes directly to fast Q8 WASM
+        bgState.webgpuInfo = { supported: false, checked: true };
+        throw lastErr || new Error("WebGPU недоступен");
       }
 
-      // NO background warm-up on iOS or low-memory devices! Strictly lazy initialization on user photo selection.
-      if (!isIOS && !tg.isLowMemory && estimatedMemoryGB >= 6) {
+      // NO warm-up on iOS or low-memory devices! Strictly lazy initialization on user photo selection.
+      if (!isIOS && !isMobile && !tg.isLowMemory && estimatedMemoryGB >= 6) {
         setTimeout(() => {
-          const trigger = () => {
+          const checkBadge = () => {
             if (bgState.busy || bgState.loadedModel) return;
             detectWebGPU().then((hasWebGPU) => {
               if (hasWebGPU) {
                 setEngineBadge("Neural Engine · WebGPU", true);
+              } else {
+                setEngineBadge("Neural Engine · Q8 Ready", false);
               }
             }).catch(() => {});
           };
           if (typeof window.requestIdleCallback === "function") {
-            window.requestIdleCallback(trigger, { timeout: 2000 });
+            window.requestIdleCallback(checkBadge, { timeout: 2000 });
           } else {
-            trigger();
+            checkBadge();
           }
-        }, 600);
+        }, 700);
       }
 
-      function clearBgResources() {
+      function clearBgResources(keepLastFile = false) {
         if (bgState.beforeUrl) URL.revokeObjectURL(bgState.beforeUrl);
         bgState.beforeUrl = null;
+        if (!keepLastFile) bgState.lastFile = null;
         bgState.hasResult = false;
         bgState.texturesDirty = false;
         bgState.rawAlpha = null;
@@ -4443,7 +4557,7 @@
 
       function cancelBgRun() {
         bgState.activeRunId++;
-        clearBgResources();
+        clearBgResources(false);
         bgError.classList.remove("visible");
         resetBgUI();
         showToast("Обработка отменена");
@@ -4454,7 +4568,6 @@
         if (bgState.lastFile) handleBgFile(bgState.lastFile);
       });
 
-      // Helper to build a tiny <=1024px Blob strictly for fast quantized inference on iOS/mobile
       async function createInferenceBlob(sourceCanvas, maxInferSide = 1024) {
         const sw = sourceCanvas.width;
         const sh = sourceCanvas.height;
@@ -4487,7 +4600,7 @@
         const isStale = () => runId !== bgState.activeRunId;
 
         bgState.busy = true;
-        bgState.lastFile = file;
+        bgState.lastFile = file; // kept only until success so "Повторить" works on network errors
         bgState.hasRealProgress = false;
         bgState.visualPct = 0;
         bgState.refineBoost = bgState.mode === "ultra" ? 1.0 : 0.0;
@@ -4514,14 +4627,14 @@
         }, 100);
 
         // Immediately release previous photo's textures, URLs, canvases, and bitmaps
-        clearBgResources();
+        clearBgResources(true);
         deleteMockupTexture();
         bgState.fileName = baseName(file.name);
 
         let srcCanvas = null;
 
         try {
-          // Strict memory ceiling: cap working canvas at 2560px on iOS (prevents 48 MP Jetsam crash!)
+          // Strict memory ceiling: cap working canvas at 2560px on iOS (never decodes 48 MP into RAM!)
           const workingMaxSide = isIOS
             ? (bgState.mode === "ultra" ? 2560 : 1600)
             : isMobile
@@ -4535,21 +4648,34 @@
           const W = decoded.W;
           const H = decoded.H;
 
-          // Save compressed preview URL for Before/After & tab re-upload recovery on iOS
+          // Compressed preview URL for Before/After & tab re-upload recovery on iOS
           const previewBlob = await new Promise((resolve) => srcCanvas.toBlob(resolve, "image/jpeg", isIOS ? 0.90 : 0.94));
           if (isStale()) return;
           bgState.beforeUrl = URL.createObjectURL(previewBlob);
           bgBeforeImg.src = bgState.beforeUrl;
 
+          // SMART BACKEND ROUTING:
+          // - Desktop with working WebGPU (and NOT iOS): high-precision GPU model (0.5–1.5s)
+          // - iOS / Mobile / No-WebGPU (incl. Telegram Desktop WebView 1-thread WASM): fast Q8 (~1.5–3s)
           let maskResult = null;
-          if (isIOS || isMobile) {
-            // ALWAYS compact quantized model (isnet_quint8 <=40MB, 1-thread CPU WASM) with <=1024px inference blob
+          if (!isIOS && !isMobile) {
+            const hasWebGPU = await detectWebGPU();
+            if (isStale()) return;
+            if (hasWebGPU) {
+              try {
+                maskResult = await runDesktopWebGPUEngine(srcCanvas, isStale);
+              } catch (gpuErr) {
+                if (isStale()) return;
+                console.warn("Switching to fast Q8 WASM backend:", gpuErr);
+              }
+            }
+          }
+
+          if (!maskResult && !isStale()) {
             let inferBlob = await createInferenceBlob(srcCanvas, 1024);
             if (isStale()) return;
             maskResult = await runCompactImglyEngine(inferBlob, isStale);
             inferBlob = null;
-          } else {
-            maskResult = await runDesktopTransformersEngine(srcCanvas, isStale);
           }
 
           if (!maskResult || isStale()) return;
@@ -4561,7 +4687,7 @@
           bgState.maskW = maskResult.width;
           bgState.maskH = maskResult.height;
 
-          // Compact RG8 brush override texture (512px max on iOS -> ~512 KB total!)
+          // Compact RG8 brush override buffer (512px max on iOS -> ~512 KB total!)
           const brushCap = isIOS ? 512 : isMobile ? 768 : 1024;
           const bs = Math.min(1, brushCap / Math.max(W, H));
           bgState.brushW = Math.max(1, Math.round(W * bs));
@@ -4576,11 +4702,9 @@
           }
           const autoBypassed = denseCount < mLen * 0.01;
 
-          // Upload straight to single shared WebGL2 context (zero CPU 4K pixel loop)
+          // Upload directly into single shared WebGL2 context (zero CPU 4K pixel loop)
           const uploaded = uploadMattingTexturesFromSource(
             srcCanvas,
-            W,
-            H,
             bgState.rawAlpha,
             bgState.maskW,
             bgState.maskH,
@@ -4592,9 +4716,10 @@
             bgState.texturesDirty = true;
           }
 
-          // Release temporary working canvas immediately after GPU upload
+          // Free temporary working canvas & raw File reference immediately to minimize RAM!
           releaseCanvas(srcCanvas);
           srcCanvas = null;
+          bgState.lastFile = null;
           clearTrackedBitmaps();
 
           bgState.hasEdits = false;
@@ -4606,7 +4731,7 @@
           valEdgeDensity.textContent = autoBypassed ? "0% (Авто)" : "65%";
           edgeHelperNote.textContent = autoBypassed
             ? "Порог автоматически смягчён, чтобы сохранить весь объект на кадре."
-            : "GPU S-кривая для краёв 0.03–0.90 + Color Decontamination. Тело объекта ≥90% всегда монолитно.";
+            : EDGE_HELPER_DEFAULT;
 
           renderMattingFrame();
 
@@ -4634,7 +4759,7 @@
           if (isStale()) return;
           console.error(err);
           stopBgTimer();
-          clearBgResources();
+          clearBgResources(true); // keep lastFile ONLY on failure so "Повторить" works
           resetBgUI();
           tg.haptic.error();
           bgErrorText.textContent =
@@ -4650,7 +4775,7 @@
 
       $("#bgResetBtn").addEventListener("click", () => {
         if (bgState.busy) bgState.activeRunId++;
-        clearBgResources();
+        clearBgResources(false);
         bgError.classList.remove("visible");
         resetBgUI();
       });
@@ -4688,7 +4813,6 @@
         scale: isIOS ? 1 : 2,
       };
 
-      // Sync scale segment active button if defaulted to 1x on iOS
       if (isIOS) {
         $$("[data-scale]").forEach((b) => b.classList.toggle("active", Number(b.dataset.scale) === mockupState.scale));
         $("#valScale").textContent = "1× Standard";
@@ -4949,7 +5073,7 @@
           cctx.drawImage(src, 0, 0, card.width, card.height);
           cctx.restore();
 
-	  roundRectPath(cctx, 0.75, 0.75, card.width - 1.5, card.height - 1.5, Math.max(0, r - 0.75));
+          roundRectPath(cctx, 0.75, 0.75, card.width - 1.5, card.height - 1.5, Math.max(0, r - 0.75));
           cctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
           cctx.lineWidth = Math.max(1, outScale * 1.1);
           cctx.stroke();
@@ -5056,7 +5180,7 @@
             }
 
             const gl = ensureSharedGL();
-            if (gl && sharedGL.mockupProg) {
+            if (gl && sharedGL.mockupProg && sharedGL.mockupLoc) {
               if (!sharedGL.mockupTex) sharedGL.mockupTex = gl.createTexture();
               if (sharedGL.canvas.width !== W || sharedGL.canvas.height !== H) {
                 sharedGL.canvas.width = W;
@@ -5074,6 +5198,7 @@
               gl.bindTexture(gl.TEXTURE_2D, sharedGL.mockupTex);
               gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
               gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+              gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
               gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, card);
               gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
               gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -5081,7 +5206,8 @@
               gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
               gl.generateMipmap(gl.TEXTURE_2D);
 
-              gl.uniform1i(gl.getUniformLocation(sharedGL.mockupProg, "uTex"), 0);
+              const loc = sharedGL.mockupLoc;
+              gl.uniform1i(loc.uTex, 0);
 
               const verts = new Float32Array(16);
               rawCorners.forEach((c, i) => {
@@ -5091,20 +5217,21 @@
                 verts[i * 4 + 3] = c.pw;
               });
 
-              const aPos = gl.getAttribLocation(sharedGL.mockupProg, "aPos");
               gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.mockupPosBuf);
               gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
-              gl.enableVertexAttribArray(aPos);
-              gl.vertexAttribPointer(aPos, 4, gl.FLOAT, false, 0, 0);
+              gl.enableVertexAttribArray(loc.aPos);
+              gl.vertexAttribPointer(loc.aPos, 4, gl.FLOAT, false, 0, 0);
 
-              const aUv = gl.getAttribLocation(sharedGL.mockupProg, "aUv");
               gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.mockupUvBuf);
-              gl.enableVertexAttribArray(aUv);
-              gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 0, 0);
+              gl.enableVertexAttribArray(loc.aUv);
+              gl.vertexAttribPointer(loc.aUv, 2, gl.FLOAT, false, 0, 0);
 
-              gl.uniform2f(gl.getUniformLocation(sharedGL.mockupProg, "uSheen"), tiltY / 24, -tiltX / 24);
+              gl.uniform2f(loc.uSheen, tiltY / 24, -tiltX / 24);
 
               gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+              // Restore WebGL pixel state cleanly so matting program never sees dirty flags
+              gl.disable(gl.BLEND);
+              gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
               ctx.drawImage(sharedGL.canvas, 0, 0);
             } else {
               ctx.drawImage(card, (W - card.width) / 2, (H - card.height) / 2);
@@ -5248,7 +5375,6 @@
         }, "image/png");
       });
 
-      // Defer initial demo mockup render slightly if starting on Tab 1 to keep startup RAM minimal on iOS
       if (activeTab === "mockup") {
         scheduleMockupRender();
       }
@@ -5470,11 +5596,21 @@
         });
       });
 
-      window.addEventListener("beforeunload", () => {
+      /* ----------------------------- Full Deterministic Teardown (iOS pagehide + Desktop beforeunload) ----------------------------- */
+      let cleanedUp = false;
+      function cleanupAllResources() {
+        if (cleanedUp) return;
+        cleanedUp = true;
+        if (spotRaf) { cancelAnimationFrame(spotRaf); spotRaf = null; }
+        if (edgeRaf) { cancelAnimationFrame(edgeRaf); edgeRaf = null; }
+        if (paintRaf) { cancelAnimationFrame(paintRaf); paintRaf = null; }
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        clearTimeout(toastTimer);
+        clearTimeout(convDebounce);
         closeSaveSheet();
         tg.destroy();
         stopBgTimer();
-        clearBgResources();
+        clearBgResources(false);
         disposeLoadedModel();
         clearMockupSource();
         releaseCanvas(demoSource);
@@ -5482,7 +5618,10 @@
         clearConvUrls();
         clearTrackedBitmaps();
         disposeSharedGL();
-      });
+      }
+
+      window.addEventListener("pagehide", cleanupAllResources);
+      window.addEventListener("beforeunload", cleanupAllResources);
     })();
   </script>
 
