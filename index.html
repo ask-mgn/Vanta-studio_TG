@@ -1671,7 +1671,7 @@
                 <button class="seg-btn" type="button" data-ai-mode="ultra" id="btnModeUltra">Ultra 4K</button>
               </div>
             </div>
-            <span class="helper-note" id="bgModeHint">MODNet FP16 (~13 МБ) · мгновенная загрузка и чистая мягкая маска</span>
+            <span class="helper-note" id="bgModeHint">RMBG-1.4 FP16 (~88 МБ) · универсально для людей, животных и предметов</span>
           </div>
 
           <input type="file" id="bgFileInput" class="file-input" accept="image/*" />
@@ -2874,10 +2874,11 @@
 
       /* ===================================================================
          TAB 1: AI BACKGROUND REMOVAL — @huggingface/transformers (v4.4+)
-                - Express (default, sole engine on iOS): Xenova/modnet (fp16, ~13 MB)
-                - Ultra 4K (desktop): onnx-community/BiRefNet_lite-ONNX (fp16, ~115 MB)
+                - Express (default, sole engine on iOS): briaai/RMBG-1.4 (fp16, ~88 MB)
+                - Ultra 4K (desktop/Android): onnx-community/BiRefNet_lite-ONNX (fp32, model.onnx)
+                  with instant soft fallback to briaai/RMBG-1.4 (fp16)
                 - Clean RawImage.resize(origW, origH) + pure edge gamma (0.05–0.90)
-                - Zero warm-up, zero Q8, zero Core Lock / Decontamination crutches
+                - Zero warm-up, zero Core Lock / Decontamination crutches
          =================================================================== */
       const TF_CDNS = [
         "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0",
@@ -2887,15 +2888,19 @@
       const PROCESS_TIMEOUT_MS = 75000;
 
       const MODELS = {
-        modnet: {
-          id: "Xenova/modnet",
-          label: "MODNet FP16",
+        rmbg: {
+          id: "briaai/RMBG-1.4",
+          dtype: "fp16", // onnx/model_fp16.onnx (~88.2 МБ)
+          config: { model_type: "custom" }, // обязательно для RMBG-1.4 в Transformers.js
+          label: "RMBG-1.4 FP16",
           isLogits: false,
           defaultInput: "input",
         },
         birefnet: {
           id: "onnx-community/BiRefNet_lite-ONNX",
-          label: "BiRefNet Lite FP16",
+          dtype: "fp32", // стандартный onnx/model.onnx (без fp16, чтобы не было 404)
+          config: null,
+          label: "BiRefNet Lite",
           isLogits: true,
           defaultInput: "input_image",
         },
@@ -2965,12 +2970,12 @@
         $$("[data-ai-mode]").forEach((b) => b.classList.toggle("active", b.dataset.aiMode === bgState.mode));
         if (isIOS) {
           bgModeHint.textContent = bgState.mode === "ultra"
-            ? "iOS Safe Mode: MODNet FP16 (~13 МБ) с высоким разрешением до 2560px"
-            : "MODNet FP16 (~13 МБ) · WASM · без нагрузки на память iPhone";
+            ? "iOS Safe Mode: RMBG-1.4 FP16 (~88 МБ) с высоким разрешением до 2560px"
+            : "RMBG-1.4 FP16 (~88 МБ) · WASM · без WebGPU на iPhone";
         } else {
           bgModeHint.textContent = bgState.mode === "ultra"
-            ? "BiRefNet Lite FP16 (~115 МБ, 1024×1024) · максимум для шерсти и волос"
-            : "MODNet FP16 (~13 МБ) · мгновенная загрузка и чистая мягкая маска";
+            ? "BiRefNet Lite (FP32, 1024×1024) · максимум для шерсти и волос (авто-фоллбэк на RMBG-1.4 FP16)"
+            : "RMBG-1.4 FP16 (~88 МБ) · универсально для людей, животных и предметов";
         }
       }
       syncBgModeUI();
@@ -3400,7 +3405,7 @@
       }
 
       async function ensureModelLoaded(lib, spec, device, isStale) {
-        const key = `${spec.id}::${device}`;
+        const key = `${spec.id}::${spec.dtype}::${device}`;
         if (bgState.activeModelKey === key && bgState.model && bgState.processor) return;
 
         await disposeActiveModel();
@@ -3416,14 +3421,21 @@
           setDeterminateProgress(8 + Math.min(1, loaded / total) * 68);
         };
 
+        const modelOpts = {
+          dtype: spec.dtype,
+          device,
+          progress_callback: onProgress,
+        };
+        if (spec.config) modelOpts.config = spec.config;
+
         bgProgressText.textContent = `Загрузка ${spec.label} (${device.toUpperCase()})…`;
         const [model, processor] = await withTimeout(
           Promise.all([
-            lib.AutoModel.from_pretrained(spec.id, { dtype: "fp16", device, progress_callback: onProgress }),
+            lib.AutoModel.from_pretrained(spec.id, modelOpts),
             lib.AutoProcessor.from_pretrained(spec.id),
           ]),
           PROCESS_TIMEOUT_MS,
-          "Превышено время загрузки модели. Проверьте соединение."
+          `Таймаут загрузки ${spec.id} (${device})`
         );
 
         if (isStale()) {
@@ -3461,13 +3473,12 @@
           outputs = await withTimeout(
             bgState.model({ [inputName]: inputs.pixel_values }),
             PROCESS_TIMEOUT_MS,
-            "Превышено время обработки изображения."
+            `Таймаут инференса ${spec.id} (${device})`
           );
           if (isStale()) return null;
 
           setDeterminateProgress(92);
 
-          // Extract output tensor cleanly: BiRefNet -> output_image (logits), MODNet -> output (probability)
           const outKey = outputs.output_image ? "output_image" : outputs.output ? "output" : Object.keys(outputs)[0];
           rawOutTensor = outputs[outKey];
           const first = rawOutTensor[0];
@@ -3479,7 +3490,6 @@
           maskImg = await lib.RawImage.fromTensor(maskTensor);
           resizedMask = await maskImg.resize(targetW, targetH);
 
-          // Extract single-channel alpha array matching targetW x targetH
           const count = targetW * targetH;
           const ch = resizedMask.channels || 1;
           let alpha;
@@ -3493,7 +3503,6 @@
           bgState.backendLabel = `${spec.label} · ${device.toUpperCase()}`;
           return { alpha, width: targetW, height: targetH };
         } finally {
-          // Strict tensor & temporary buffer disposal
           try { inputs?.pixel_values?.dispose?.(); } catch {}
           try { maskTensor?.dispose?.(); } catch {}
           try { rawOutTensor?.dispose?.(); } catch {}
@@ -3503,6 +3512,66 @@
           maskImg = null;
           resizedMask = null;
         }
+      }
+
+      async function runModelWithFallback(lib, mode, rawImage, W, H, isStale) {
+        // iOS: strictly briaai/RMBG-1.4 (FP16) on WASM — zero WebGPU, never loads BiRefNet
+        if (isIOS) {
+          return runInferenceOnDevice(lib, MODELS.rmbg, "wasm", rawImage, W, H, isStale);
+        }
+
+        const hasWebGPU = await detectWebGPU();
+        if (isStale()) return null;
+
+        const attempts = [];
+        if (mode === "ultra") {
+          if (hasWebGPU) attempts.push({ spec: MODELS.birefnet, device: "webgpu" });
+          attempts.push({ spec: MODELS.birefnet, device: "wasm" });
+          // Automatic soft fallback to universal RMBG-1.4 (FP16) on any BiRefNet_lite error/OOM
+          if (hasWebGPU) attempts.push({ spec: MODELS.rmbg, device: "webgpu" });
+          attempts.push({ spec: MODELS.rmbg, device: "wasm" });
+        } else {
+          if (hasWebGPU) attempts.push({ spec: MODELS.rmbg, device: "webgpu" });
+          attempts.push({ spec: MODELS.rmbg, device: "wasm" });
+        }
+
+        let lastErr = null;
+        let fellBackFromBiRefNet = false;
+        let skipBiRefNet = false;
+
+        for (const { spec, device } of attempts) {
+          if (isStale()) return null;
+          if (skipBiRefNet && spec === MODELS.birefnet) continue;
+
+          try {
+            const result = await runInferenceOnDevice(lib, spec, device, rawImage, W, H, isStale);
+            if (result && fellBackFromBiRefNet && spec === MODELS.rmbg) {
+              showToast("BiRefNet недоступен — выполнено через RMBG-1.4 FP16");
+            }
+            return result;
+          } catch (err) {
+            lastErr = err;
+            const errMsg = String(err?.message || err);
+            console.error(
+              `[VANTA AI] Ошибка ${spec.id} (dtype=${spec.dtype}, device=${device}):`,
+              errMsg,
+              err
+            );
+            if (spec === MODELS.birefnet) {
+              fellBackFromBiRefNet = true;
+              // Skip redundant BiRefNet retry on WASM if the model file itself returned 404/network error
+              if (/\b(404|403|not found|failed to fetch)\b/i.test(errMsg)) {
+                skipBiRefNet = true;
+              }
+              if (!isStale()) bgProgressText.textContent = "Переключение на RMBG-1.4 FP16…";
+            } else if (device === "webgpu") {
+              bgState.hasWebGPU = false;
+            }
+            await disposeActiveModel();
+          }
+        }
+
+        throw lastErr || new Error("Все модели не смогли выполнить обработку.");
       }
 
       function clearBgResources(keepLastFile = false) {
@@ -3614,32 +3683,7 @@
           let rawImage = lib.RawImage.fromCanvas(srcCanvas);
           if (rawImage.channels === 4 && typeof rawImage.rgb === "function") rawImage = rawImage.rgb();
 
-          // Choose model & device cleanly per specification:
-          // - iOS: ALWAYS Xenova/modnet (fp16) on WASM (zero WebGPU, never loads BiRefNet_lite!)
-          // - Express (PC/Android): Xenova/modnet (fp16) on WebGPU with auto-fallback to WASM
-          // - Ultra 4K (PC/Android): onnx-community/BiRefNet_lite-ONNX (fp16) on WebGPU or WASM
-          const spec = isIOS ? MODELS.modnet : (bgState.mode === "ultra" ? MODELS.birefnet : MODELS.modnet);
-          let maskResult = null;
-
-          if (isIOS) {
-            maskResult = await runInferenceOnDevice(lib, spec, "wasm", rawImage, W, H, isStale);
-          } else {
-            const hasWebGPU = await detectWebGPU();
-            if (isStale()) return;
-            if (hasWebGPU) {
-              try {
-                maskResult = await runInferenceOnDevice(lib, spec, "webgpu", rawImage, W, H, isStale);
-              } catch (gpuErr) {
-                if (isStale()) return;
-                console.warn("WebGPU unavailable, falling back cleanly to WASM:", gpuErr);
-                bgState.hasWebGPU = false;
-                maskResult = await runInferenceOnDevice(lib, spec, "wasm", rawImage, W, H, isStale);
-              }
-            } else {
-              maskResult = await runInferenceOnDevice(lib, spec, "wasm", rawImage, W, H, isStale);
-            }
-          }
-
+          const maskResult = await runModelWithFallback(lib, bgState.mode, rawImage, W, H, isStale);
           rawImage = null;
           if (!maskResult || isStale()) return;
 
@@ -3687,13 +3731,13 @@
           showToast(`Готово за ${elapsed} сек`);
         } catch (err) {
           if (isStale()) return;
-          console.error(err);
+          console.error("[VANTA AI] Fatal error:", err?.message || err, err);
           stopBgTimer();
           clearBgResources(true);
           resetBgUI();
           tg.haptic.error();
           bgErrorText.textContent =
-            err?.message && err.message.includes("Превышено")
+            err?.message && err.message.includes("Таймаут")
               ? err.message
               : "Не удалось завершить обработку. Проверьте соединение и попробуйте ещё раз.";
           bgError.classList.add("visible");
@@ -3832,7 +3876,7 @@
 
         const cw = 250, ch = 132, gap = 24, startX = (1280 - (cw * 3 + gap * 2)) / 2;
         [
-          ["ENGINE", "FP16 AI", "MODNet & BiRefNet"],
+          ["ENGINE", "Neural AI", "RMBG-1.4 & BiRefNet"],
           ["OUTPUT", "4K PNG", "Lossless alpha"],
           ["SPEED", "Instant", "WebGPU & WASM"],
         ].forEach(([label, value, sub], i) => {
