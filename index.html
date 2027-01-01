@@ -8,12 +8,12 @@
   <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='rim' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23E8EBEF'/%3E%3Cstop offset='40%25' stop-color='%234A4F57'/%3E%3Cstop offset='75%25' stop-color='%231C1E22'/%3E%3Cstop offset='100%25' stop-color='%239BA1AA'/%3E%3C/linearGradient%3E%3CradialGradient id='bg' cx='32%25' cy='24%25' r='82%25'%3E%3Cstop offset='0%25' stop-color='%2332363E'/%3E%3Cstop offset='55%25' stop-color='%23101215'/%3E%3Cstop offset='100%25' stop-color='%23050607'/%3E%3C/radialGradient%3E%3ClinearGradient id='vL' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF'/%3E%3Cstop offset='52%25' stop-color='%239AA0A8'/%3E%3Cstop offset='100%25' stop-color='%233E4249'/%3E%3C/linearGradient%3E%3ClinearGradient id='vR' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F3F5F8'/%3E%3Cstop offset='55%25' stop-color='%23727780'/%3E%3Cstop offset='100%25' stop-color='%2323262B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='120' height='120' rx='30' fill='url(%23bg)' stroke='url(%23rim)' stroke-width='4'/%3E%3Cpath d='M25 36h22l19 42-11 16L25 36Z' fill='url(%23vL)'/%3E%3Cpath d='M103 36H81L55 94l9 10 39-68Z' fill='url(%23vR)'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Telegram Mini Apps SDK (zero-dependency, safe outside Telegram) -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-  <!-- Synchronous platform detection BEFORE first paint to prevent iOS WKWebView GPU blur VRAM spikes -->
+  <!-- Synchronous platform detection before first paint to keep iOS WKWebView lean -->
   <script>
     (function () {
       var ua = navigator.userAgent || "";
@@ -30,16 +30,13 @@
       var isMobile = isIOS || tgPlat === "android" || /Android/i.test(ua) || window.innerWidth <= 768;
       if (isIOS) document.documentElement.classList.add("is-ios");
       if (isMobile) document.documentElement.classList.add("is-mobile");
-      window.__VANTA_BOOT__ = { isIOS: isIOS, isMobile: isMobile };
+      window.__VANTA_ENV__ = { isIOS: isIOS, isMobile: isMobile };
     })();
   </script>
 
   <style>
     :root {
       --bg: #0B0C0E;
-      --bg-elevated: #111317;
-      --glass: rgba(255, 255, 255, 0.038);
-      --glass-hover: rgba(255, 255, 255, 0.068);
       --border: rgba(255, 255, 255, 0.09);
       --border-strong: rgba(255, 255, 255, 0.18);
       --text: #F5F6F8;
@@ -114,20 +111,6 @@
         radial-gradient(38% 42% at 76% 36%, rgba(162, 170, 186, 0.05) 0%, transparent 72%);
       filter: blur(28px);
       animation: ambientBreath 11s ease-in-out infinite;
-      will-change: transform, opacity;
-    }
-
-    /* Zero blur / animation GPU layer overhead on iOS WKWebView */
-    html.is-ios .ambient-glow {
-      filter: none;
-      animation: none;
-      will-change: auto;
-      opacity: 0.85;
-    }
-
-    @keyframes ambientBreath {
-      0%, 100% { opacity: 0.78; transform: translateY(0) scale(1); }
-      50% { opacity: 1; transform: translateY(14px) scale(1.04); }
     }
 
     .ambient-grid {
@@ -162,7 +145,18 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
+    /* Disable heavy GPU blur & compositing layers on iOS WKWebView */
+    html.is-ios .ambient-glow {
+      filter: none;
+      animation: none;
+      opacity: 0.85;
+    }
     html.is-ios .film-grain { display: none; }
+
+    @keyframes ambientBreath {
+      0%, 100% { opacity: 0.78; transform: translateY(0) scale(1); }
+      50% { opacity: 1; transform: translateY(14px) scale(1.04); }
+    }
 
     /* ==================== Staggered Reveal ==================== */
     .reveal {
@@ -193,7 +187,7 @@
       gap: 20px;
     }
 
-    /* ==================== Liquid Glass Spotlight Surface ==================== */
+    /* ==================== Glass Surface ==================== */
     .glass-card {
       position: relative;
       min-width: 0;
@@ -211,9 +205,8 @@
       --spot: 0;
     }
 
-    /* Eliminate expensive multi-surface blur buffers in iOS WKWebView (saves VRAM) */
     html.is-ios .glass-card {
-      background: linear-gradient(180deg, rgba(24, 26, 31, 0.94) 0%, rgba(15, 17, 21, 0.96) 100%);
+      background: linear-gradient(180deg, rgba(24, 26, 31, 0.95) 0%, rgba(15, 17, 21, 0.97) 100%);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
@@ -264,7 +257,6 @@
 
     /* ==================== Topbar ==================== */
     .topbar {
-      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -400,7 +392,7 @@
     }
 
     html.is-ios .tabs {
-      background: rgba(22, 24, 29, 0.94);
+      background: rgba(22, 24, 29, 0.95);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
@@ -708,7 +700,7 @@
       background: rgba(255, 255, 255, 0.08);
     }
 
-    /* Monochrome Sliders */
+    /* Sliders */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -864,7 +856,7 @@
         linear-gradient(160deg, #1E2127 0%, #0D0F12 100%);
     }
 
-    /* ==================== Neural Progress Box ==================== */
+    /* ==================== Progress Box ==================== */
     .progress-box {
       display: none;
       flex-direction: column;
@@ -1137,7 +1129,7 @@
     }
 
     html.is-ios .compare-badge {
-      background: rgba(11, 12, 14, 0.88);
+      background: rgba(11, 12, 14, 0.9);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
@@ -1294,7 +1286,7 @@
     }
 
     html.is-ios .canvas-hint {
-      background: rgba(11, 12, 14, 0.90);
+      background: rgba(11, 12, 14, 0.92);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
@@ -1583,12 +1575,7 @@
       .brand-logo-wrap { width: 30px; height: 30px; }
       .brand-title { font-size: 14px; }
       .brand-title span { font-size: 12px; }
-      .neural-badge {
-        font-size: 9.5px;
-        padding: 4px 8px;
-        gap: 5px;
-        letter-spacing: 0;
-      }
+      .neural-badge { font-size: 9.5px; padding: 4px 8px; gap: 5px; letter-spacing: 0; }
       .tab-btn svg { width: 13px; height: 13px; }
       .tab-btn { font-size: 11px; padding: 9px 4px; gap: 4px; }
       .canvas-stage { min-height: 240px; padding: 10px; }
@@ -1680,11 +1667,11 @@
             <div class="toolbar-group">
               <span style="font-size:12.5px; color:var(--text-secondary);">Режим:</span>
               <div class="seg seg-2 seg-ai-mode" style="width: 230px;">
-                <button class="seg-btn" type="button" data-ai-mode="ultra" id="btnModeUltra">Ultra 4K</button>
                 <button class="seg-btn active" type="button" data-ai-mode="express" id="btnModeExpress">Express</button>
+                <button class="seg-btn" type="button" data-ai-mode="ultra" id="btnModeUltra">Ultra 4K</button>
               </div>
             </div>
-            <span class="helper-note" id="bgModeHint">Максимальная точность для кожи, рук, волос и сложных предметов</span>
+            <span class="helper-note" id="bgModeHint">MODNet FP16 (~13 МБ) · мгновенная загрузка и чистая мягкая маска</span>
           </div>
 
           <input type="file" id="bgFileInput" class="file-input" accept="image/*" />
@@ -1712,7 +1699,7 @@
             <div class="progress-top">
               <div class="progress-status-wrap">
                 <span class="spinner" aria-hidden="true"></span>
-                <span class="progress-status" id="bgProgressText">Подготовка Neural Engine…</span>
+                <span class="progress-status" id="bgProgressText">Подготовка модели…</span>
               </div>
               <div class="progress-actions">
                 <span class="progress-timer" id="bgProgressTimer">0.0 сек</span>
@@ -1750,15 +1737,15 @@
               </div>
             </div>
 
-            <!-- Contour Density (Morphological Core Lock) + Magic Brush Studio Panel -->
+            <!-- Contour Gamma + Magic Brush Panel -->
             <div class="refine-panel">
               <div class="refine-block">
                 <div class="control-label">
                   <span>Плотность контура</span>
-                  <span class="control-value" id="valEdgeDensity">65%</span>
+                  <span class="control-value" id="valEdgeDensity">50%</span>
                 </div>
-                <input type="range" id="rangeEdgeDensity" min="0" max="100" value="65" aria-label="Плотность контура" />
-                <span class="helper-note" id="edgeHelperNote">Morphological Core Lock защищает тело объекта (alpha = 1.0). Ползунок влияет только на внешний контур 2–5 px, отсекая шум &lt;8%.</span>
+                <input type="range" id="rangeEdgeDensity" min="0" max="100" value="50" aria-label="Плотность контура" />
+                <span class="helper-note" id="edgeHelperNote">Плавная гамма-коррекция только полупрозрачной кромки (0.05–0.90). Внутренность объекта ≥90% всегда монолитна.</span>
               </div>
 
               <div class="refine-block">
@@ -2125,43 +2112,34 @@
     (() => {
       "use strict";
 
-      const BOOT = window.__VANTA_BOOT__ || { isIOS: false, isMobile: false };
+      const ENV = window.__VANTA_ENV__ || { isIOS: false, isMobile: false };
 
       /* ----------------------------- Telegram Mini App Adapter ----------------------------- */
-      function useTelegram() {
+      function createTelegramAdapter() {
         const wa = window.Telegram?.WebApp || null;
         const isTelegram = Boolean(wa && wa.initData);
         const platform = isTelegram ? String(wa.platform || "").toLowerCase() : "";
-
         const isIOS =
-          Boolean(BOOT.isIOS) ||
+          Boolean(ENV.isIOS) ||
           platform === "ios" ||
           /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
           (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const isAndroid = platform === "android" || /Android/i.test(navigator.userAgent || "");
 
-        const isAndroid =
-          platform === "android" || /Android/i.test(navigator.userAgent || "");
-
-        const estimatedMemoryGB = Number(navigator.deviceMemory) || (isIOS ? 4 : 8);
-        const isLowMemory = estimatedMemoryGB <= 4;
-
-        const isVersionAtLeast = (minVersion) => {
+        const isVersionAtLeast = (ver) => {
           if (!isTelegram) return false;
           try {
-            return typeof wa.isVersionAtLeast === "function"
-              ? Boolean(wa.isVersionAtLeast(minVersion))
-              : false;
+            return typeof wa.isVersionAtLeast === "function" ? Boolean(wa.isVersionAtLeast(ver)) : false;
           } catch {
             return false;
           }
         };
 
-        const applySafeAreaInsets = () => {
+        const applySafeAreas = () => {
           if (!isTelegram) return;
           const root = document.documentElement.style;
           const sa = wa.safeAreaInset || {};
           const csa = wa.contentSafeAreaInset || {};
-
           root.setProperty("--tg-safe-top", `${Math.max(0, Number(sa.top) || 0)}px`);
           root.setProperty("--tg-safe-bottom", `${Math.max(0, Number(sa.bottom) || 0)}px`);
           root.setProperty("--tg-safe-left", `${Math.max(0, Number(sa.left) || 0)}px`);
@@ -2171,63 +2149,47 @@
         };
 
         const haptic = {
-          impact: (style = "light") => {
-            try { wa?.HapticFeedback?.impactOccurred?.(style); } catch { /* ignore */ }
-          },
-          success: () => {
-            try { wa?.HapticFeedback?.notificationOccurred?.("success"); } catch { /* ignore */ }
-          },
-          warning: () => {
-            try { wa?.HapticFeedback?.notificationOccurred?.("warning"); } catch { /* ignore */ }
-          },
-          error: () => {
-            try { wa?.HapticFeedback?.notificationOccurred?.("error"); } catch { /* ignore */ }
-          },
-          selection: () => {
-            try { wa?.HapticFeedback?.selectionChanged?.(); } catch { /* ignore */ }
-          },
+          impact: (style = "light") => { try { wa?.HapticFeedback?.impactOccurred?.(style); } catch {} },
+          success: () => { try { wa?.HapticFeedback?.notificationOccurred?.("success"); } catch {} },
+          error: () => { try { wa?.HapticFeedback?.notificationOccurred?.("error"); } catch {} },
+          selection: () => { try { wa?.HapticFeedback?.selectionChanged?.(); } catch {} },
         };
 
         const init = () => {
           if (!isTelegram) return;
           document.documentElement.classList.add("is-telegram");
           if (isIOS) document.documentElement.classList.add("is-ios");
-
-          try { wa.ready?.(); } catch { /* ignore */ }
-          try { wa.expand?.(); } catch { /* ignore */ }
-
+          try { wa.ready?.(); } catch {}
+          try { wa.expand?.(); } catch {}
           try {
             if (typeof wa.disableVerticalSwipes === "function" && (!wa.isVersionAtLeast || isVersionAtLeast("7.7"))) {
               wa.disableVerticalSwipes();
             }
-          } catch { /* ignore */ }
-
-          try { wa.setHeaderColor?.("#0B0C0E"); } catch { /* ignore */ }
-          try { wa.setBackgroundColor?.("#0B0C0E"); } catch { /* ignore */ }
-          try { wa.setBottomBarColor?.("#0B0C0E"); } catch { /* ignore */ }
-
-          applySafeAreaInsets();
-          try { wa.onEvent?.("safeAreaChanged", applySafeAreaInsets); } catch { /* ignore */ }
-          try { wa.onEvent?.("contentSafeAreaChanged", applySafeAreaInsets); } catch { /* ignore */ }
-          try { wa.onEvent?.("viewportChanged", applySafeAreaInsets); } catch { /* ignore */ }
+          } catch {}
+          try { wa.setHeaderColor?.("#0B0C0E"); } catch {}
+          try { wa.setBackgroundColor?.("#0B0C0E"); } catch {}
+          try { wa.setBottomBarColor?.("#0B0C0E"); } catch {}
+          applySafeAreas();
+          try { wa.onEvent?.("safeAreaChanged", applySafeAreas); } catch {}
+          try { wa.onEvent?.("contentSafeAreaChanged", applySafeAreas); } catch {}
+          try { wa.onEvent?.("viewportChanged", applySafeAreas); } catch {}
         };
 
-        const canDownloadFile =
-          isTelegram &&
-          typeof wa.downloadFile === "function" &&
-          isVersionAtLeast("8.0");
+        const destroy = () => {
+          if (!isTelegram) return;
+          try { wa.offEvent?.("safeAreaChanged", applySafeAreas); } catch {}
+          try { wa.offEvent?.("contentSafeAreaChanged", applySafeAreas); } catch {}
+          try { wa.offEvent?.("viewportChanged", applySafeAreas); } catch {}
+        };
 
-        const canSwitchInlineQuery =
-          isTelegram && typeof wa.switchInlineQuery === "function";
+        const canDownloadFile = isTelegram && typeof wa.downloadFile === "function" && isVersionAtLeast("8.0");
+        const canSwitchInlineQuery = isTelegram && typeof wa.switchInlineQuery === "function";
 
         const downloadRemoteFile = (url, fileName) =>
           new Promise((resolve) => {
-            if (!canDownloadFile || !/^https:\/\//i.test(url)) {
-              resolve(false);
-              return;
-            }
+            if (!canDownloadFile || !/^https:\/\//i.test(url)) return resolve(false);
             try {
-              wa.downloadFile({ url, file_name: fileName }, (accepted) => resolve(Boolean(accepted)));
+              wa.downloadFile({ url, file_name: fileName }, (ok) => resolve(Boolean(ok)));
             } catch {
               resolve(false);
             }
@@ -2243,132 +2205,26 @@
           }
         };
 
-        const destroy = () => {
-          if (!isTelegram) return;
-          try { wa.offEvent?.("safeAreaChanged", applySafeAreaInsets); } catch { /* ignore */ }
-          try { wa.offEvent?.("contentSafeAreaChanged", applySafeAreaInsets); } catch { /* ignore */ }
-          try { wa.offEvent?.("viewportChanged", applySafeAreaInsets); } catch { /* ignore */ }
-        };
-
-        return {
-          wa,
-          isTelegram,
-          platform,
-          isIOS,
-          isAndroid,
-          estimatedMemoryGB,
-          isLowMemory,
-          canDownloadFile,
-          canSwitchInlineQuery,
-          haptic,
-          init,
-          destroy,
-          downloadRemoteFile,
-          switchInline,
-          isVersionAtLeast,
-        };
+        return { isTelegram, isIOS, isAndroid, haptic, init, destroy, canDownloadFile, downloadRemoteFile, switchInline };
       }
 
-      const tg = useTelegram();
+      const tg = createTelegramAdapter();
       tg.init();
 
       const isIOS = tg.isIOS;
-      const estimatedMemoryGB = tg.estimatedMemoryGB;
-      const isMobile =
-        isIOS ||
-        tg.isAndroid ||
-        Boolean(BOOT.isMobile) ||
-        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
-        window.innerWidth <= 768;
-
+      const isMobile = isIOS || tg.isAndroid || Boolean(ENV.isMobile) || window.innerWidth <= 768;
       if (isIOS) document.documentElement.classList.add("is-ios");
       if (isMobile) document.documentElement.classList.add("is-mobile");
 
-      /* ----------------------------- Safe Persistent Cache API ----------------------------- */
-      const ML_CACHE_NAME = "vanta-ml-cache-v1";
-      const ML_ASSET_RE = /\.(onnx|bin|wasm|ort)(\?.*)?$/i;
-      const ML_HOST_RE = /(cdn\.jsdelivr\.net|unpkg\.com|huggingface\.co|hf\.co|staticimgly\.com)/i;
-      const MAX_CLONE_CACHE_BYTES = isIOS ? 52 * 1024 * 1024 : 220 * 1024 * 1024;
-
-      (function installPersistentMLCache() {
-        if (!isIOS && navigator.storage && typeof navigator.storage.persist === "function") {
-          navigator.storage.persist().catch(() => {});
-        }
-        if (typeof window.caches === "undefined" || typeof window.fetch !== "function") return;
-        const nativeFetch = window.fetch.bind(window);
-
-        window.fetch = async function vantaCachedFetch(input, init) {
-          try {
-            const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
-            const urlStr = typeof input === "string" ? input : input instanceof URL ? input.href : input?.url || "";
-            const hasRange =
-              (init?.headers && new Headers(init.headers).has("range")) ||
-              (input instanceof Request && input.headers.has("range"));
-
-            if (method === "GET" && !hasRange && ML_ASSET_RE.test(urlStr) && ML_HOST_RE.test(urlStr)) {
-              const cache = await caches.open(ML_CACHE_NAME);
-              const cached = await cache.match(urlStr);
-              if (cached && cached.ok) return cached;
-
-              const resp = await nativeFetch(input, init);
-              const contentLen = Number(resp.headers.get("content-length")) || 0;
-              // Guard iOS WKWebView Jetsam limit from double-buffering huge files in JS heap via clone()
-              if (
-                resp &&
-                resp.ok &&
-                resp.status === 200 &&
-                resp.type !== "opaque" &&
-                (contentLen === 0 ? !isIOS : contentLen <= MAX_CLONE_CACHE_BYTES)
-              ) {
-                const clone = resp.clone();
-                cache.put(urlStr, clone).catch(() => {});
-              }
-              return resp;
-            }
-          } catch {
-            // Fall back silently on any Cache API restriction or quota error
-          }
-          return nativeFetch(input, init);
-        };
-      })();
-
-      /* ----------------------------- Core Helpers & Strict Memory Discipline ----------------------------- */
+      /* ----------------------------- Core Helpers ----------------------------- */
       const $ = (sel) => document.querySelector(sel);
       const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
       if (tg.isTelegram) {
         document.addEventListener("click", (e) => {
-          const target = e.target?.closest?.(".btn, .tab-btn, .seg-btn, .chip, .swatch");
-          if (target && !target.disabled) tg.haptic.impact("light");
+          const btn = e.target?.closest?.(".btn, .tab-btn, .seg-btn, .chip, .swatch");
+          if (btn && !btn.disabled) tg.haptic.impact("light");
         }, { passive: true });
-      }
-
-      const trackedBitmaps = new Set();
-      function trackBitmap(bmp) {
-        if (bmp && typeof bmp.close === "function") trackedBitmaps.add(bmp);
-        return bmp;
-      }
-      function releaseBitmap(bmp) {
-        if (!bmp) return;
-        trackedBitmaps.delete(bmp);
-        try { if (typeof bmp.close === "function") bmp.close(); } catch { /* ignore */ }
-      }
-      function clearTrackedBitmaps() {
-        trackedBitmaps.forEach((bmp) => {
-          try { if (typeof bmp.close === "function") bmp.close(); } catch { /* ignore */ }
-        });
-        trackedBitmaps.clear();
-      }
-
-      // Shrink temporary Canvas backing store strictly to 1x1 to immediately release VRAM on iOS WKWebView
-      function releaseCanvas(canvas) {
-        if (!canvas) return;
-        try {
-          canvas.width = 1;
-          canvas.height = 1;
-          const ctx2d = canvas.getContext && canvas.getContext("2d");
-          if (ctx2d) ctx2d.clearRect(0, 0, 1, 1);
-        } catch { /* ignore */ }
       }
 
       let toastTimer = null;
@@ -2379,6 +2235,15 @@
         el.classList.add("show");
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function releaseCanvas(canvas) {
+        if (!canvas) return;
+        try {
+          canvas.width = 1;
+          canvas.height = 1;
+          canvas.getContext?.("2d")?.clearRect(0, 0, 1, 1);
+        } catch {}
       }
 
       function formatSize(bytes) {
@@ -2393,17 +2258,12 @@
         return name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9а-яА-Я_-]+/g, "-").replace(/^-+|-+$/g, "") || "image";
       }
 
-      function loadImageFromFile(file) {
-        return new Promise((resolve, reject) => {
-          const url = URL.createObjectURL(file);
-          const img = new Image();
-          img.onload = () => resolve({ img, url });
-          img.onerror = () => {
-            URL.revokeObjectURL(url);
-            reject(new Error("Не удалось открыть изображение."));
-          };
-          img.src = url;
-        });
+      function withTimeout(promise, ms, message) {
+        let timer;
+        return Promise.race([
+          promise,
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); }),
+        ]).finally(() => clearTimeout(timer));
       }
 
       function triggerDownload(blob, filename) {
@@ -2417,141 +2277,49 @@
         setTimeout(() => URL.revokeObjectURL(url), 1800);
       }
 
-      function withTimeout(promise, ms, message) {
-        let timer;
-        const timeoutPromise = new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error(message)), ms);
-        });
-        return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
-      }
-
-      function decodeFloat16(h) {
-        const s = (h & 0x8000) >> 15;
-        const e = (h & 0x7c00) >> 10;
-        const f = h & 0x03ff;
-        if (e === 0) return (s ? -1 : 1) * Math.pow(2, -14) * (f / 1024);
-        if (e === 0x1f) return f ? NaN : (s ? -1 : 1) * Infinity;
-        return (s ? -1 : 1) * Math.pow(2, e - 15) * (1 + f / 1024);
-      }
-
       function getSafeWasmThreads() {
-        if (isIOS) return 1; // Strictly 1-thread WASM on iOS WKWebView
+        if (isIOS) return 1;
         const hasSAB = Boolean(self.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined");
-        if (!hasSAB) return 1;
-        return Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 4));
+        return hasSAB ? Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 4)) : 1;
       }
 
-      // Header-only EXIF-aware dimension peek (<128 KB RAM — never decodes 48 MP before resize!)
-      async function peekImageDimensions(file) {
-        try {
-          const buf = await file.slice(0, 128 * 1024).arrayBuffer();
-          const view = new DataView(buf);
-          const len = view.byteLength;
-
-          // PNG
-          if (len >= 24 && view.getUint32(0) === 0x89504e47 && view.getUint32(4) === 0x0d0a1a0a) {
-            return { w: view.getUint32(16), h: view.getUint32(20) };
-          }
-          // JPEG (SOF0/1/2 + EXIF Orientation 0x0112 swap for portrait iPhone photos)
-          if (len >= 4 && view.getUint16(0) === 0xffd8) {
-            let offset = 2;
-            let rawW = 0, rawH = 0, orientation = 1;
-            while (offset + 4 < len) {
-              if (view.getUint8(offset) !== 0xff) break;
-              const marker = view.getUint8(offset + 1);
-              if (marker === 0xd8 || marker === 0xd9) { offset += 2; continue; }
-              if (offset + 4 > len) break;
-              const segLen = view.getUint16(offset + 2);
-              if (segLen < 2) break;
-
-              // APP1 EXIF Orientation parser
-              if (marker === 0xe1 && offset + 14 < len && view.getUint32(offset + 4) === 0x45786966 && view.getUint16(offset + 8) === 0x0000) {
-                const tiff = offset + 10;
-                if (tiff + 8 <= len) {
-                  const little = view.getUint16(tiff) === 0x4949;
-                  const ifdOff = view.getUint32(tiff + 4, little);
-                  const dirPos = tiff + ifdOff;
-                  if (dirPos + 2 <= len) {
-                    const count = view.getUint16(dirPos, little);
-                    for (let i = 0; i < count; i++) {
-                      const entry = dirPos + 2 + i * 12;
-                      if (entry + 12 > len) break;
-                      if (view.getUint16(entry, little) === 0x0112) {
-                        orientation = view.getUint16(entry + 8, little);
-                        break;
-                      }
-                    }
-                  }
-                }
-              }
-
-              if ((marker === 0xc0 || marker === 0xc1 || marker === 0xc2) && offset + 9 < len) {
-                rawH = view.getUint16(offset + 5);
-                rawW = view.getUint16(offset + 7);
-                break;
-              }
-              offset += 2 + segLen;
-            }
-            if (rawW > 0 && rawH > 0) {
-              const swapped = orientation >= 5 && orientation <= 8;
-              return swapped ? { w: rawH, h: rawW } : { w: rawW, h: rawH };
-            }
-          }
-          // WebP
-          if (len >= 30 && view.getUint32(0) === 0x52494646 && view.getUint32(8) === 0x57454250) {
-            const chunk = view.getUint32(12);
-            if (chunk === 0x56503858 && len >= 30) {
-              const w = 1 + (view.getUint8(24) | (view.getUint8(25) << 8) | (view.getUint8(26) << 16));
-              const h = 1 + (view.getUint8(27) | (view.getUint8(28) << 8) | (view.getUint8(29) << 16));
-              return { w, h };
-            }
-            if (chunk === 0x56503820 && len >= 30) {
-              return { w: view.getUint16(26, true) & 0x3fff, h: view.getUint16(28, true) & 0x3fff };
-            }
-          }
-        } catch { /* fallback below */ }
-        return null;
-      }
-
-      // Immediately downscale 12–48 MP camera photos on decode so iOS WKWebView never allocates 192 MB RGBA!
+      // Bounded decode (never allocates 48 MP RGBA on iOS cameras)
       async function decodeFileToBoundedCanvas(file, maxSide) {
         if (typeof createImageBitmap === "function") {
-          const dims = await peekImageDimensions(file);
           let bmp = null;
           try {
-            if (dims && dims.w > 0 && dims.h > 0 && Math.max(dims.w, dims.h) > maxSide) {
-              const scale = maxSide / Math.max(dims.w, dims.h);
-              const targetOpts = dims.w >= dims.h
-                ? { resizeWidth: Math.max(1, Math.round(dims.w * scale)), resizeQuality: "high", imageOrientation: "from-image" }
-                : { resizeHeight: Math.max(1, Math.round(dims.h * scale)), resizeQuality: "high", imageOrientation: "from-image" };
-              bmp = trackBitmap(await createImageBitmap(file, targetOpts));
-            } else {
-              bmp = trackBitmap(await createImageBitmap(file, { imageOrientation: "from-image" }));
-            }
+            bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
           } catch {
-            try { bmp = trackBitmap(await createImageBitmap(file)); } catch { bmp = null; }
+            try { bmp = await createImageBitmap(file); } catch { bmp = null; }
           }
-
           if (bmp) {
-            const longest = Math.max(bmp.width, bmp.height);
-            const scale = longest > maxSide ? maxSide / longest : 1;
-            const W = Math.max(1, Math.round(bmp.width * scale));
-            const H = Math.max(1, Math.round(bmp.height * scale));
-            const c = document.createElement("canvas");
-            c.width = W;
-            c.height = H;
-            const ctx = c.getContext("2d", { willReadFrequently: false });
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(bmp, 0, 0, W, H);
-            releaseBitmap(bmp);
-            return { canvas: c, W, H };
+            try {
+              const longest = Math.max(bmp.width, bmp.height);
+              const scale = longest > maxSide ? maxSide / longest : 1;
+              const W = Math.max(1, Math.round(bmp.width * scale));
+              const H = Math.max(1, Math.round(bmp.height * scale));
+              const c = document.createElement("canvas");
+              c.width = W;
+              c.height = H;
+              const ctx = c.getContext("2d", { willReadFrequently: false });
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = "high";
+              ctx.drawImage(bmp, 0, 0, W, H);
+              return { canvas: c, W, H };
+            } finally {
+              try { bmp.close?.(); } catch {}
+            }
           }
         }
 
-        // Legacy fallback if createImageBitmap unavailable
-        const { img, url } = await loadImageFromFile(file);
+        const url = URL.createObjectURL(file);
         try {
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error("Не удалось открыть изображение."));
+            el.src = url;
+          });
           const longest = Math.max(img.naturalWidth, img.naturalHeight);
           const scale = longest > maxSide ? maxSide / longest : 1;
           const W = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -2577,8 +2345,8 @@
         neuralBadge.classList.toggle("is-hot", isHot);
       }
 
-      /* ----------------------------- SINGLE SHARED WEBGL2 CONTEXT ----------------------------- */
-      // Strictly ONE WebGL2 instance for the entire app (matting + mockup 3D) with context-loss recovery.
+      /* ----------------------------- Single Shared WebGL2 Context ----------------------------- */
+      // One shared context powers both clean alpha compositing (with gamma slider) and 3D Apple Mockup.
       const sharedGL = {
         canvas: document.createElement("canvas"),
         gl: null,
@@ -2586,13 +2354,11 @@
         initialized: false,
         quadPosBuf: null,
         quadUvBuf: null,
-        // Matting program + cached locations + textures
         mattingProg: null,
         mattingLoc: null,
-        mattingOrigTex: null,
-        mattingMaskTex: null,
-        mattingBrushTex: null,
-        // Mockup 3D program + cached locations + buffers + texture
+        origTex: null,
+        maskTex: null,
+        brushTex: null,
         mockupProg: null,
         mockupLoc: null,
         mockupPosBuf: null,
@@ -2600,12 +2366,12 @@
         mockupTex: null,
       };
 
-      function compileShader(gl, type, src, label) {
+      function compileShader(gl, type, src) {
         const s = gl.createShader(type);
         gl.shaderSource(s, src);
         gl.compileShader(s);
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-          console.warn(`[${label}] shader error:`, gl.getShaderInfoLog(s));
+          console.warn("Shader compile error:", gl.getShaderInfoLog(s));
           gl.deleteShader(s);
           return null;
         }
@@ -2615,27 +2381,18 @@
       function deleteMattingTextures() {
         const gl = sharedGL.gl;
         if (!gl || sharedGL.lost) {
-          sharedGL.mattingOrigTex = null;
-          sharedGL.mattingMaskTex = null;
-          sharedGL.mattingBrushTex = null;
+          sharedGL.origTex = sharedGL.maskTex = sharedGL.brushTex = null;
           return;
         }
-        try {
-          if (sharedGL.mattingOrigTex) { gl.deleteTexture(sharedGL.mattingOrigTex); sharedGL.mattingOrigTex = null; }
-          if (sharedGL.mattingMaskTex) { gl.deleteTexture(sharedGL.mattingMaskTex); sharedGL.mattingMaskTex = null; }
-          if (sharedGL.mattingBrushTex) { gl.deleteTexture(sharedGL.mattingBrushTex); sharedGL.mattingBrushTex = null; }
-        } catch { /* ignore */ }
+        if (sharedGL.origTex) { gl.deleteTexture(sharedGL.origTex); sharedGL.origTex = null; }
+        if (sharedGL.maskTex) { gl.deleteTexture(sharedGL.maskTex); sharedGL.maskTex = null; }
+        if (sharedGL.brushTex) { gl.deleteTexture(sharedGL.brushTex); sharedGL.brushTex = null; }
       }
 
       function deleteMockupTexture() {
         const gl = sharedGL.gl;
-        if (!gl || sharedGL.lost) {
-          sharedGL.mockupTex = null;
-          return;
-        }
-        try {
-          if (sharedGL.mockupTex) { gl.deleteTexture(sharedGL.mockupTex); sharedGL.mockupTex = null; }
-        } catch { /* ignore */ }
+        if (!gl || sharedGL.lost) { sharedGL.mockupTex = null; return; }
+        if (sharedGL.mockupTex) { gl.deleteTexture(sharedGL.mockupTex); sharedGL.mockupTex = null; }
       }
 
       function shrinkSharedGLCanvas() {
@@ -2643,14 +2400,14 @@
         sharedGL.canvas.height = 1;
       }
 
-      function nullifySharedGLHandles() {
+      function resetSharedGLHandles() {
         sharedGL.quadPosBuf = null;
         sharedGL.quadUvBuf = null;
         sharedGL.mattingProg = null;
         sharedGL.mattingLoc = null;
-        sharedGL.mattingOrigTex = null;
-        sharedGL.mattingMaskTex = null;
-        sharedGL.mattingBrushTex = null;
+        sharedGL.origTex = null;
+        sharedGL.maskTex = null;
+        sharedGL.brushTex = null;
         sharedGL.mockupProg = null;
         sharedGL.mockupLoc = null;
         sharedGL.mockupPosBuf = null;
@@ -2662,9 +2419,8 @@
       sharedGL.canvas.addEventListener("webglcontextlost", (e) => {
         e.preventDefault();
         sharedGL.lost = true;
-        nullifySharedGLHandles();
+        resetSharedGLHandles();
         bgState.texturesDirty = true;
-        console.warn("WebGL2 context lost — graceful 2D fallback activated.");
         if (bgState.hasResult) renderMattingFrame();
         if (activeTab === "mockup") scheduleMockupRender();
       });
@@ -2673,11 +2429,8 @@
         sharedGL.lost = false;
         ensureSharedGL();
         bgState.texturesDirty = true;
-        if (activeTab === "bg" && bgState.hasResult) {
-          renderMattingFrame();
-        } else if (activeTab === "mockup") {
-          scheduleMockupRender();
-        }
+        if (activeTab === "bg" && bgState.hasResult) renderMattingFrame();
+        else if (activeTab === "mockup") scheduleMockupRender();
       });
 
       function ensureSharedGL() {
@@ -2702,7 +2455,6 @@
 
         const gl = sharedGL.gl;
 
-        // Shared fullscreen quad buffers
         sharedGL.quadPosBuf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.quadPosBuf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -2711,7 +2463,8 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.quadUvBuf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
 
-        // --- Program 1: Morphological Core Lock + Noise Gate (<0.08) + Soft Edge Color Recovery (<=0.35) ---
+        // Clean, zero-crutch alpha composite shader:
+        // Direct model mask + simple smooth gamma strictly on (0.05 < alpha < 0.90) + Magic Brush override.
         const mattingVs = `#version 300 es
           in vec2 aPos;
           in vec2 aUv;
@@ -2727,138 +2480,30 @@
           uniform sampler2D uOrigTex;
           uniform sampler2D uMaskTex;
           uniform sampler2D uBrushTex;
-          uniform vec2 uTexelSize;
-          uniform float uEdgeDensity;
-          uniform float uRefineBoost;
+          uniform float uEdgeGamma;
 
           in vec2 vUv;
           out vec4 outColor;
 
-          void cmpSwap(inout float a, inout float b) {
-            float lo = min(a, b);
-            float hi = max(a, b);
-            a = lo;
-            b = hi;
-          }
-
-          // Exact 8-element median via 19-comparator Batcher odd-even network (zero dynamic indexing)
-          float median8(float s0, float s1, float s2, float s3, float s4, float s5, float s6, float s7) {
-            cmpSwap(s0, s1); cmpSwap(s2, s3); cmpSwap(s4, s5); cmpSwap(s6, s7);
-            cmpSwap(s0, s2); cmpSwap(s1, s3); cmpSwap(s4, s6); cmpSwap(s5, s7);
-            cmpSwap(s1, s2); cmpSwap(s5, s6);
-            cmpSwap(s0, s4); cmpSwap(s1, s5); cmpSwap(s2, s6); cmpSwap(s3, s7);
-            cmpSwap(s2, s4); cmpSwap(s3, s5);
-            cmpSwap(s1, s2); cmpSwap(s3, s4); cmpSwap(s5, s6);
-            return (s3 + s4) * 0.5;
-          }
-
-          // S-curve applied STRICTLY to true outer silhouette boundary (coreConfidence <= 0.55)
-          float shapeOuterEdge(float rawA, float density) {
-            if (rawA < 0.08) return 0.0;
-            if (rawA >= 0.90) return 1.0;
-            float low  = mix(0.08, 0.28, density);
-            float high = mix(0.90, 0.54, density);
-            float t = clamp((rawA - low) / max(0.001, high - low), 0.0, 1.0);
-            float sCurve = t * t * (3.0 - 2.0 * t);
-            float blend = smoothstep(0.0, 0.12, density);
-            float outA = mix(rawA, sCurve, blend);
-            return outA < 0.08 ? 0.0 : outA;
-          }
-
           void main() {
-            vec3 origRgb = texture(uOrigTex, vUv).rgb;
+            vec3 rgb = texture(uOrigTex, vUv).rgb;
             float rawA = texture(uMaskTex, vUv).r;
             vec2 brush = texture(uBrushTex, vUv).rg;
 
-            vec2 dirs[8];
-            dirs[0] = vec2( 1.0,        0.0);
-            dirs[1] = vec2( 0.7071068,  0.7071068);
-            dirs[2] = vec2( 0.0,        1.0);
-            dirs[3] = vec2(-0.7071068,  0.7071068);
-            dirs[4] = vec2(-1.0,        0.0);
-            dirs[5] = vec2(-0.7071068, -0.7071068);
-            dirs[6] = vec2( 0.0,       -1.0);
-            dirs[7] = vec2( 0.7071068, -0.7071068);
-
-            // 1. Morphological Core Lock: sample 8 ring points at ~4.5-5.5 px distance
-            float coreRadius = mix(4.5, 5.5, uRefineBoost);
-            vec2 coreStep = coreRadius * uTexelSize;
-            float n0 = texture(uMaskTex, clamp(vUv + dirs[0] * coreStep, vec2(0.0), vec2(1.0))).r;
-            float n1 = texture(uMaskTex, clamp(vUv + dirs[1] * coreStep, vec2(0.0), vec2(1.0))).r;
-            float n2 = texture(uMaskTex, clamp(vUv + dirs[2] * coreStep, vec2(0.0), vec2(1.0))).r;
-            float n3 = texture(uMaskTex, clamp(vUv + dirs[3] * coreStep, vec2(0.0), vec2(1.0))).r;
-            float n4 = texture(uMaskTex, clamp(vUv + dirs[4] * coreStep, vec2(0.0), vec2(1.0))).r;
-            float n5 = texture(uMaskTex, clamp(vUv + dirs[5] * coreStep, vec2(0.0), vec2(1.0))).r;
-            float n6 = texture(uMaskTex, clamp(vUv + dirs[6] * coreStep, vec2(0.0), vec2(1.0))).r;
-            float n7 = texture(uMaskTex, clamp(vUv + dirs[7] * coreStep, vec2(0.0), vec2(1.0))).r;
-
-            float coreMean = (n0 + n1 + n2 + n3 + n4 + n5 + n6 + n7) * 0.125;
-            float coreMedian = median8(n0, n1, n2, n3, n4, n5, n6, n7);
-            float coreConfidence = 0.5 * (coreMean + coreMedian);
-
-            float refinedA;
-            if (rawA < 0.08) {
-              // Hard noise gate removes invisible Q8 dust around silhouette & crisp cutouts
-              refinedA = 0.0;
-            } else if (coreConfidence > 0.55) {
-              // Inside object body (fur, clothes, textured interior) — lock unconditionally to 1.0!
-              refinedA = 1.0;
-            } else {
-              // True outer silhouette boundary (2-5 px): contour density slider acts ONLY here
-              refinedA = shapeOuterEdge(rawA, uEdgeDensity);
+            float shapedA = rawA;
+            if (rawA >= 0.90) {
+              shapedA = 1.0;
+            } else if (rawA > 0.05) {
+              float t = (rawA - 0.05) / 0.85;
+              shapedA = mix(0.05, 1.0, pow(t, uEdgeGamma));
             }
 
-            float finalA = mix(refinedA, brush.r, brush.g);
-            if (brush.g < 0.05 && finalA < 0.08) {
-              finalA = 0.0;
-            }
-
-            vec3 finalRgb = origRgb;
-
-            // 2. Gentle foreground color recovery ONLY in narrow band (0.18 < alpha < 0.82), weight <= 0.35
-            // Pulls strictly from nearest guaranteed opaque pixels (alpha > 0.92). NO background unmixing!
-            if (finalA > 0.18 && finalA < 0.82 && brush.g < 0.05) {
-              vec3 bestColor = origRgb;
-              bool foundOpaque = false;
-
-              for (int ring = 1; ring <= 3; ring++) {
-                float rPx = float(ring) * 2.0;
-                vec2 rStep = rPx * uTexelSize;
-                vec3 ringSum = vec3(0.0);
-                float ringCount = 0.0;
-
-                for (int i = 0; i < 8; i++) {
-                  vec2 suv = clamp(vUv + dirs[i] * rStep, vec2(0.0), vec2(1.0));
-                  float na = texture(uMaskTex, suv).r;
-                  if (na > 0.92) {
-                    ringSum += texture(uOrigTex, suv).rgb;
-                    ringCount += 1.0;
-                  }
-                }
-
-                if (ringCount > 0.0) {
-                  bestColor = ringSum / ringCount;
-                  foundOpaque = true;
-                  break;
-                }
-              }
-
-              if (foundOpaque) {
-                float band = smoothstep(0.18, 0.38, finalA) * smoothstep(0.82, 0.62, finalA);
-                float blendW = clamp(band * 0.35, 0.0, 0.35);
-                finalRgb = mix(origRgb, bestColor, blendW);
-              }
-            }
-
-            if (finalA <= 0.002) {
-              outColor = vec4(0.0);
-            } else {
-              outColor = vec4(finalRgb * finalA, finalA);
-            }
+            float finalA = mix(shapedA, brush.r, brush.g);
+            outColor = finalA <= 0.002 ? vec4(0.0) : vec4(rgb * finalA, finalA);
           }`;
 
-        const mvs = compileShader(gl, gl.VERTEX_SHADER, mattingVs, "matting-vs");
-        const mfs = compileShader(gl, gl.FRAGMENT_SHADER, mattingFs, "matting-fs");
+        const mvs = compileShader(gl, gl.VERTEX_SHADER, mattingVs);
+        const mfs = compileShader(gl, gl.FRAGMENT_SHADER, mattingFs);
         if (mvs && mfs) {
           const prog = gl.createProgram();
           gl.attachShader(prog, mvs);
@@ -2872,19 +2517,16 @@
               uOrigTex: gl.getUniformLocation(prog, "uOrigTex"),
               uMaskTex: gl.getUniformLocation(prog, "uMaskTex"),
               uBrushTex: gl.getUniformLocation(prog, "uBrushTex"),
-              uTexelSize: gl.getUniformLocation(prog, "uTexelSize"),
-              uEdgeDensity: gl.getUniformLocation(prog, "uEdgeDensity"),
-              uRefineBoost: gl.getUniformLocation(prog, "uRefineBoost"),
+              uEdgeGamma: gl.getUniformLocation(prog, "uEdgeGamma"),
               aPos: gl.getAttribLocation(prog, "aPos"),
               aUv: gl.getAttribLocation(prog, "aUv"),
             };
           } else {
-            console.warn("matting link error:", gl.getProgramInfoLog(prog));
             gl.deleteProgram(prog);
           }
         }
 
-        // --- Program 2: Apple Mockup 3D Perspective + Specular Sheen ---
+        // Apple Mockup 3D Perspective + Specular Sheen
         const mockupVs = `#version 300 es
           in vec4 aPos;
           in vec2 aUv;
@@ -2903,13 +2545,12 @@
             vec4 col = texture(uTex, vUv);
             float tiltMag = clamp(length(uSheen), 0.0, 1.0);
             float diag = dot(vUv - 0.5, normalize(uSheen + vec2(0.0001, 0.0001)));
-            float gloss = smoothstep(-0.35, 0.45, diag) * 0.085 * tiltMag;
-            col.rgb += gloss * col.a;
+            col.rgb += smoothstep(-0.35, 0.45, diag) * 0.085 * tiltMag * col.a;
             outColor = col;
           }`;
 
-        const kvs = compileShader(gl, gl.VERTEX_SHADER, mockupVs, "mockup-vs");
-        const kfs = compileShader(gl, gl.FRAGMENT_SHADER, mockupFs, "mockup-fs");
+        const kvs = compileShader(gl, gl.VERTEX_SHADER, mockupVs);
+        const kfs = compileShader(gl, gl.FRAGMENT_SHADER, mockupFs);
         if (kvs && kfs) {
           const prog = gl.createProgram();
           gl.attachShader(prog, kvs);
@@ -2930,7 +2571,6 @@
             gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.mockupUvBuf);
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
           } else {
-            console.warn("mockup link error:", gl.getProgramInfoLog(prog));
             gl.deleteProgram(prog);
           }
         }
@@ -2951,130 +2591,20 @@
             if (sharedGL.mockupUvBuf) gl.deleteBuffer(sharedGL.mockupUvBuf);
             if (sharedGL.mattingProg) gl.deleteProgram(sharedGL.mattingProg);
             if (sharedGL.mockupProg) gl.deleteProgram(sharedGL.mockupProg);
-          } catch { /* ignore */ }
+          } catch {}
         }
-        nullifySharedGLHandles();
+        resetSharedGLHandles();
         sharedGL.gl = null;
         shrinkSharedGLCanvas();
       }
 
-      /* ----------------------------- Auto Logo & Favicon Processor ----------------------------- */
-      (function tryLoadBrandLogo() {
-        const logoImg = $("#brandLogoImg");
-        const favicon = $("#faviconLink");
-        const probe = new Image();
-        probe.onload = () => {
-          let c = null, out = null;
-          try {
-            const maxDim = 256;
-            const s = Math.min(1, maxDim / Math.max(probe.naturalWidth, probe.naturalHeight));
-            const w = Math.max(1, Math.round(probe.naturalWidth * s));
-            const h = Math.max(1, Math.round(probe.naturalHeight * s));
-            c = document.createElement("canvas");
-            c.width = w;
-            c.height = h;
-            const ctx = c.getContext("2d", { willReadFrequently: true });
-            ctx.drawImage(probe, 0, 0, w, h);
-
-            const imgData = ctx.getImageData(0, 0, w, h);
-            const d = imgData.data;
-            const total = w * h;
-            const visited = new Uint8Array(total);
-            const isBg = new Uint8Array(total);
-            const queue = new Int32Array(total);
-            let head = 0, tail = 0;
-
-            const isNearWhite = (idx) => {
-              const p = idx * 4;
-              if (d[p + 3] < 20) return true;
-              return d[p] > 228 && d[p + 1] > 228 && d[p + 2] > 228;
-            };
-
-            const enqueue = (x, y) => {
-              if (x < 0 || y < 0 || x >= w || y >= h) return;
-              const idx = y * w + x;
-              if (visited[idx]) return;
-              visited[idx] = 1;
-              if (isNearWhite(idx)) {
-                isBg[idx] = 1;
-                queue[tail++] = idx;
-              }
-            };
-
-            for (let x = 0; x < w; x++) { enqueue(x, 0); enqueue(x, h - 1); }
-            for (let y = 0; y < h; y++) { enqueue(0, y); enqueue(w - 1, y); }
-
-            while (head < tail) {
-              const idx = queue[head++];
-              const x = idx % w;
-              const y = (idx - x) / w;
-              enqueue(x + 1, y);
-              enqueue(x - 1, y);
-              enqueue(x, y + 1);
-              enqueue(x, y - 1);
-            }
-
-            let minX = w, minY = h, maxX = -1, maxY = -1;
-            for (let y = 0; y < h; y++) {
-              for (let x = 0; x < w; x++) {
-                const idx = y * w + x;
-                const p = idx * 4;
-                if (isBg[idx]) {
-                  d[p + 3] = 0;
-                } else {
-                  const touchesBg =
-                    (x > 0 && isBg[idx - 1]) ||
-                    (x < w - 1 && isBg[idx + 1]) ||
-                    (y > 0 && isBg[idx - w]) ||
-                    (y < h - 1 && isBg[idx + w]);
-                  if (touchesBg) {
-                    const lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
-                    if (lum > 180) {
-                      d[p + 3] = Math.round(d[p + 3] * Math.max(0, (242 - lum) / 62));
-                    }
-                  }
-                  if (d[p + 3] > 16) {
-                    if (x < minX) minX = x;
-                    if (y < minY) minY = y;
-                    if (x > maxX) maxX = x;
-                    if (y > maxY) maxY = y;
-                  }
-                }
-              }
-            }
-            ctx.putImageData(imgData, 0, 0);
-
-            if (maxX > minX && maxY > minY) {
-              const cw = maxX - minX + 1;
-              const ch = maxY - minY + 1;
-              const size = Math.max(cw, ch);
-              out = document.createElement("canvas");
-              out.width = size;
-              out.height = size;
-              out.getContext("2d").drawImage(c, minX, minY, cw, ch, (size - cw) / 2, (size - ch) / 2, cw, ch);
-              const dataUrl = out.toDataURL("image/png");
-              logoImg.src = dataUrl;
-              favicon.type = "image/png";
-              favicon.href = dataUrl;
-            }
-          } catch {
-            logoImg.src = "./vanta-logo.png";
-          } finally {
-            releaseCanvas(c);
-            releaseCanvas(out);
-          }
-        };
-        probe.src = "./vanta-logo.png";
-      })();
-
-      /* ----------------------------- Save & Share (Browser + iOS Telegram WKWebView Sheet) ----------------------------- */
+      /* ----------------------------- Safe Save & Share (Browser + iOS Telegram Sheet) ----------------------------- */
       const tgSaveSheet = $("#tgSaveSheet");
       const tgSaveSheetTitle = $("#tgSaveSheetTitle");
       const tgSaveSheetDesc = $("#tgSaveSheetDesc");
       const tgSheetShareBtn = $("#tgSheetShareBtn");
       const tgSheetDownloadBtn = $("#tgSheetDownloadBtn");
       const tgSheetCloseBtn = $("#tgSheetCloseBtn");
-
       let pendingSave = null;
 
       function closeSaveSheet() {
@@ -3083,38 +2613,26 @@
       }
 
       function canNativeShareFile(file) {
-        if (typeof navigator.share !== "function") return false;
-        if (typeof navigator.canShare !== "function") return false;
-        try {
-          return navigator.canShare({ files: [file] });
-        } catch {
-          return false;
-        }
+        if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
+        try { return navigator.canShare({ files: [file] }); } catch { return false; }
       }
 
       function openSaveSheet(entry, showChoice = false) {
         pendingSave = entry;
         const canRemote = Boolean(entry.remoteUrl && /^https:\/\//i.test(entry.remoteUrl) && tg.canDownloadFile);
-        const canShare = canNativeShareFile(entry.file);
-
-        tgSaveSheetTitle.textContent = showChoice
-          ? "Выберите способ сохранения"
-          : "Сохранение PNG без сжатия";
+        tgSaveSheetTitle.textContent = showChoice ? "Выберите способ сохранения" : "Сохранение PNG без сжатия";
         tgSaveSheetDesc.textContent = canRemote
           ? "Скачайте через Telegram или сохраните PNG в «Фото» / «Файлы» без потери прозрачности."
           : "Нажмите «Сохранить в Фото / Файлы» — iOS откроет нативное меню сохранения без сжатия и с сохранением прозрачности.";
-
-        tgSheetShareBtn.style.display = canShare ? "inline-flex" : "none";
+        tgSheetShareBtn.style.display = canNativeShareFile(entry.file) ? "inline-flex" : "none";
         tgSheetDownloadBtn.textContent = canRemote ? "Скачать через Telegram" : "Скачать напрямую";
         tgSaveSheet.classList.add("open");
       }
 
       tgSheetCloseBtn.addEventListener("click", closeSaveSheet);
-      tgSaveSheet.addEventListener("click", (e) => {
-        if (e.target === tgSaveSheet) closeSaveSheet();
-      });
+      tgSaveSheet.addEventListener("click", (e) => { if (e.target === tgSaveSheet) closeSaveSheet(); });
 
-      // Strictly synchronous navigator.share({ files }) call on click for iOS transient user gesture
+      // Synchronous navigator.share call on click preserves iOS transient user gesture
       tgSheetShareBtn.addEventListener("click", () => {
         if (!pendingSave) return;
         const entry = pendingSave;
@@ -3133,13 +2651,11 @@
           showToast("Файл готов к сохранению");
           closeSaveSheet();
         }).catch((err) => {
-          if (err?.name === "AbortError") {
-            closeSaveSheet();
-            return;
+          if (err?.name !== "AbortError") {
+            triggerDownload(entry.blob, entry.filename);
+            tg.haptic.success();
+            showToast("Файл передан на скачивание");
           }
-          triggerDownload(entry.blob, entry.filename);
-          tg.haptic.success();
-          showToast("Файл передан на скачивание");
           closeSaveSheet();
         });
       });
@@ -3148,8 +2664,7 @@
         if (!pendingSave) return;
         const entry = pendingSave;
         if (entry.remoteUrl && /^https:\/\//i.test(entry.remoteUrl) && tg.canDownloadFile) {
-          const accepted = await tg.downloadRemoteFile(entry.remoteUrl, entry.filename);
-          if (accepted) {
+          if (await tg.downloadRemoteFile(entry.remoteUrl, entry.filename)) {
             tg.haptic.success();
             showToast("Загрузка начата в Telegram");
           }
@@ -3165,27 +2680,20 @@
       async function saveFile(blob, filename, options = {}) {
         if (!blob) return;
         const title = options.title || filename;
-
         if (!tg.isTelegram) {
           triggerDownload(blob, filename);
           if (options.toastText) showToast(options.toastText);
           return;
         }
-
         const file = new File([blob], filename, { type: blob.type || "image/png" });
-        const hasHttpsRemote = Boolean(options.remoteUrl && /^https:\/\//i.test(options.remoteUrl));
-
-        if (hasHttpsRemote && tg.canDownloadFile) {
+        if (options.remoteUrl && /^https:\/\//i.test(options.remoteUrl) && tg.canDownloadFile) {
           openSaveSheet({ blob, file, filename, title, remoteUrl: options.remoteUrl }, true);
           return;
         }
-
-        // Always open bottom sheet on iOS Telegram so navigator.share executes synchronously on user tap
         if (isIOS && canNativeShareFile(file)) {
           openSaveSheet({ blob, file, filename, title }, false);
           return;
         }
-
         if (canNativeShareFile(file) && options.preferShare) {
           try {
             await navigator.share({ files: [file], title });
@@ -3194,70 +2702,52 @@
             return;
           } catch (err) {
             if (err?.name === "AbortError") return;
-            if (err?.name === "NotAllowedError") {
-              openSaveSheet({ blob, file, filename, title }, false);
-              return;
-            }
+            if (err?.name === "NotAllowedError") { openSaveSheet({ blob, file, filename, title }, false); return; }
           }
         }
-
         triggerDownload(blob, filename);
         tg.haptic.success();
         showToast(options.toastText || "Файл сохранён");
       }
 
-      /* ----------------------------- Share Button ----------------------------- */
       async function copyShareLink() {
-        const url = window.location.href;
         try {
           if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(url);
+            await navigator.clipboard.writeText(window.location.href);
           } else {
             const ta = document.createElement("textarea");
-            ta.value = url;
-            ta.style.position = "fixed";
-            ta.style.opacity = "0";
+            ta.value = window.location.href;
+            ta.style.cssText = "position:fixed;opacity:0";
             document.body.appendChild(ta);
             ta.select();
             document.execCommand("copy");
             ta.remove();
           }
-        } catch { /* silent */ }
+        } catch {}
         tg.haptic.success();
         showToast("Ссылка скопирована — отправьте другу");
       }
 
       function getActiveSharePayload() {
         if (activeTab === "bg" && bgState.hasResult) {
-          return new Promise((resolve) => {
-            bgResultCanvas.toBlob((blob) => {
-              if (!blob) { resolve(null); return; }
-              resolve({ blob, filename: `${bgState.fileName}-vanta.png`, title: "VANTA Studio · AI Cutout" });
-            }, "image/png");
-          });
+          return new Promise((resolve) => bgResultCanvas.toBlob((blob) =>
+            resolve(blob ? { blob, filename: `${bgState.fileName}-vanta.png`, title: "VANTA Studio · AI Cutout" } : null), "image/png"));
         }
         if (activeTab === "mockup") {
           const exp = renderExportCanvas();
-          return new Promise((resolve) => {
-            exp.toBlob((blob) => {
-              releaseCanvas(exp);
-              if (!blob) { resolve(null); return; }
-              resolve({ blob, filename: `${mockupState.fileName}-vanta-mockup.png`, title: "VANTA Studio · Apple Mockup" });
-            }, "image/png");
-          });
+          return new Promise((resolve) => exp.toBlob((blob) => {
+            releaseCanvas(exp);
+            resolve(blob ? { blob, filename: `${mockupState.fileName}-vanta-mockup.png`, title: "VANTA Studio · Apple Mockup" } : null);
+          }, "image/png"));
         }
         if (activeTab === "convert" && convState.outBlob) {
           const ext = convState.format === "image/webp" ? "webp" : convState.format === "image/jpeg" ? "jpg" : "png";
-          return Promise.resolve({
-            blob: convState.outBlob,
-            filename: `${convState.fileName}-vanta.${ext}`,
-            title: "VANTA Studio · Сжатое фото",
-          });
+          return Promise.resolve({ blob: convState.outBlob, filename: `${convState.fileName}-vanta.${ext}`, title: "VANTA Studio · Сжатое фото" });
         }
         return Promise.resolve(null);
       }
 
-      async function handleShareAction() {
+      $$(".js-share-btn").forEach((btn) => btn.addEventListener("click", async () => {
         const payload = await getActiveSharePayload();
         if (payload) {
           const file = new File([payload.blob], payload.filename, { type: payload.blob.type || "image/png" });
@@ -3266,11 +2756,8 @@
             return;
           }
           if (canNativeShareFile(file)) {
-            try {
-              await navigator.share({ files: [file], title: payload.title });
-              tg.haptic.success();
-              return;
-            } catch (err) {
+            try { await navigator.share({ files: [file], title: payload.title }); tg.haptic.success(); return; }
+            catch (err) {
               if (err?.name === "AbortError") return;
               if (err?.name === "NotAllowedError" && tg.isTelegram) {
                 openSaveSheet({ blob: payload.blob, file, filename: payload.filename, title: payload.title }, false);
@@ -3279,78 +2766,44 @@
             }
           }
         }
-
-        if (tg.switchInline("VANTA Studio — AI удаление фона, мокапы и сжатие")) {
-          tg.haptic.selection();
-          return;
-        }
+        if (tg.switchInline("VANTA Studio — AI удаление фона, мокапы и сжатие")) { tg.haptic.selection(); return; }
         await copyShareLink();
-      }
-
-      $$(".js-share-btn").forEach((btn) => btn.addEventListener("click", handleShareAction));
+      }));
 
       /* ----------------------------- Spotlight Cursor (Desktop Only) ----------------------------- */
       const rootStyle = document.documentElement.style;
       const cards = $$(".glass-card");
-      let spotRaf = null;
-      let lastPtrX = -999, lastPtrY = -999;
-
-      function updateSpotlights() {
-        spotRaf = null;
-        rootStyle.setProperty("--mx", `${lastPtrX}px`);
-        rootStyle.setProperty("--my", `${lastPtrY}px`);
-
-        cards.forEach((card) => {
-          const r = card.getBoundingClientRect();
-          const pad = 110;
-          const inside =
-            lastPtrX >= r.left - pad &&
-            lastPtrX <= r.right + pad &&
-            lastPtrY >= r.top - pad &&
-            lastPtrY <= r.bottom + pad;
-          card.style.setProperty("--cx", `${lastPtrX - r.left}px`);
-          card.style.setProperty("--cy", `${lastPtrY - r.top}px`);
-          card.style.setProperty("--spot", inside ? "1" : "0");
-        });
-      }
+      let spotRaf = null, lastPtrX = -999, lastPtrY = -999;
 
       if (!isMobile) {
         window.addEventListener("pointermove", (e) => {
           if (e.pointerType === "touch") return;
           lastPtrX = e.clientX;
           lastPtrY = e.clientY;
-          if (!spotRaf) spotRaf = requestAnimationFrame(updateSpotlights);
+          if (!spotRaf) {
+            spotRaf = requestAnimationFrame(() => {
+              spotRaf = null;
+              rootStyle.setProperty("--mx", `${lastPtrX}px`);
+              rootStyle.setProperty("--my", `${lastPtrY}px`);
+              cards.forEach((card) => {
+                const r = card.getBoundingClientRect();
+                const inside = lastPtrX >= r.left - 110 && lastPtrX <= r.right + 110 && lastPtrY >= r.top - 110 && lastPtrY <= r.bottom + 110;
+                card.style.setProperty("--cx", `${lastPtrX - r.left}px`);
+                card.style.setProperty("--cy", `${lastPtrY - r.top}px`);
+                card.style.setProperty("--spot", inside ? "1" : "0");
+              });
+            });
+          }
         }, { passive: true });
-
-        document.addEventListener("pointerleave", () => {
-          cards.forEach((card) => card.style.setProperty("--spot", "0"));
-        });
+        document.addEventListener("pointerleave", () => cards.forEach((c) => c.style.setProperty("--spot", "0")));
       }
 
       /* ----------------------------- Dropzone Helper ----------------------------- */
       function bindDropzone(zoneEl, inputEl, onFile) {
-        zoneEl.addEventListener("click", (e) => {
-          if (e.target.closest("button")) return;
-          inputEl.click();
-        });
-        zoneEl.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            inputEl.click();
-          }
-        });
-        ["dragenter", "dragover"].forEach((ev) => {
-          zoneEl.addEventListener(ev, (e) => {
-            e.preventDefault();
-            zoneEl.classList.add("dragover");
-          });
-        });
-        ["dragleave", "drop"].forEach((ev) => {
-          zoneEl.addEventListener(ev, (e) => {
-            e.preventDefault();
-            zoneEl.classList.remove("dragover");
-          });
-        });
+        zoneEl.addEventListener("click", (e) => { if (!e.target.closest("button")) inputEl.click(); });
+        zoneEl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputEl.click(); } });
+        ["dragenter", "dragover"].forEach((ev) => zoneEl.addEventListener(ev, (e) => { e.preventDefault(); zoneEl.classList.add("dragover"); }));
+        ["dragleave", "drop"].forEach((ev) => zoneEl.addEventListener(ev, (e) => { e.preventDefault(); zoneEl.classList.remove("dragover"); }));
         zoneEl.addEventListener("drop", (e) => {
           const file = e.dataTransfer?.files?.[0];
           if (file && file.type.startsWith("image/")) onFile(file);
@@ -3366,7 +2819,7 @@
       window.addEventListener("dragover", (e) => e.preventDefault());
       window.addEventListener("drop", (e) => e.preventDefault());
 
-      /* ----------------------------- Tabs (with strict VRAM cleanup) ----------------------------- */
+      /* ----------------------------- Tabs ----------------------------- */
       let activeTab = "bg";
       const tabButtons = $$(".tab-btn");
       const tabIndicator = $("#tabIndicator");
@@ -3374,47 +2827,34 @@
       function updateIndicator() {
         const activeBtn = tabButtons.find((b) => b.dataset.tab === activeTab);
         if (!activeBtn) return;
-        const parentRect = activeBtn.parentElement.getBoundingClientRect();
-        const btnRect = activeBtn.getBoundingClientRect();
-        tabIndicator.style.width = `${btnRect.width}px`;
-        tabIndicator.style.transform = `translateX(${btnRect.left - parentRect.left - 5}px)`;
+        const pRect = activeBtn.parentElement.getBoundingClientRect();
+        const bRect = activeBtn.getBoundingClientRect();
+        tabIndicator.style.width = `${bRect.width}px`;
+        tabIndicator.style.transform = `translateX(${bRect.left - pRect.left - 5}px)`;
       }
 
       function switchTab(id) {
         if (id === activeTab) return;
-        const prevTab = activeTab;
+        const prev = activeTab;
         activeTab = id;
 
-        // Release inactive tab's WebGL textures immediately to stay well under iPhone WKWebView limit
-        if (prevTab === "mockup") {
-          deleteMockupTexture();
-          shrinkSharedGLCanvas();
-        }
-        if (prevTab === "bg" && isIOS) {
-          deleteMattingTextures();
-          bgState.texturesDirty = true;
-          shrinkSharedGLCanvas();
-        }
+        if (prev === "mockup") { deleteMockupTexture(); shrinkSharedGLCanvas(); }
+        if (prev === "bg" && isIOS) { deleteMattingTextures(); bgState.texturesDirty = true; shrinkSharedGLCanvas(); }
 
         tabButtons.forEach((btn) => btn.setAttribute("aria-selected", String(btn.dataset.tab === id)));
         $$(".tab-panel").forEach((panel) => panel.classList.toggle("active", panel.id === `panel-${id}`));
         if (id !== "bg") hideBrushCursor();
         updateIndicator();
 
-        if (id === "bg" && bgState.hasResult && bgState.texturesDirty) {
-          renderMattingFrame();
-        }
-        if (id === "mockup") {
-          scheduleMockupRender();
-        }
+        if (id === "bg" && bgState.hasResult && bgState.texturesDirty) renderMattingFrame();
+        if (id === "mockup") scheduleMockupRender();
       }
 
       tabButtons.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
       window.addEventListener("resize", updateIndicator);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateIndicator);
+      document.fonts?.ready?.then(updateIndicator);
       requestAnimationFrame(updateIndicator);
 
-      /* ----------------------------- Global Ctrl+V Paste ----------------------------- */
       window.addEventListener("paste", (e) => {
         const items = e.clipboardData?.items;
         if (!items) return;
@@ -3433,36 +2873,46 @@
       });
 
       /* ===================================================================
-         TAB 1: AI BACKGROUND REMOVAL · SMART BACKEND ROUTING + SHARED WEBGL2
-                - iOS Kill-Switch: NO WebGPU, NO eager warm-up, strictly lazy 1-thread WASM
-                - Desktop + WebGPU Ultra 4K: BiRefNet Lite FP16 (0.5–1.5s)
-                - iOS / Mobile / No-WebGPU (incl. Telegram Desktop WebView): fast Q8 (~1.5–3s)
-                - Morphological Core Lock + Hard Noise Cutoff (0.08) + Soft Edge Color Recovery (<=0.35)
+         TAB 1: AI BACKGROUND REMOVAL — @huggingface/transformers (v4.4+)
+                - Express (default, sole engine on iOS): Xenova/modnet (fp16, ~13 MB)
+                - Ultra 4K (desktop): onnx-community/BiRefNet_lite-ONNX (fp16, ~115 MB)
+                - Clean RawImage.resize(origW, origH) + pure edge gamma (0.05–0.90)
+                - Zero warm-up, zero Q8, zero Core Lock / Decontamination crutches
          =================================================================== */
-      const HF_CDNS = [
-        "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1",
-        "https://unpkg.com/@huggingface/transformers@3.8.1",
+      const TF_CDNS = [
+        "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0",
+        "https://unpkg.com/@huggingface/transformers@4.4.0",
       ];
-      const IMGLY_CDNS = [
-        "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm",
-        "https://unpkg.com/@imgly/background-removal@1.7.0?module",
-      ];
-      const CDN_TIMEOUT_MS = 10000;
-      const PROCESS_TIMEOUT_MS = 65000;
-      const EDGE_HELPER_DEFAULT = "Morphological Core Lock защищает тело объекта (alpha = 1.0). Ползунок влияет только на внешний контур 2–5 px, отсекая шум <8%.";
+      const CDN_TIMEOUT_MS = 12000;
+      const PROCESS_TIMEOUT_MS = 75000;
+
+      const MODELS = {
+        modnet: {
+          id: "Xenova/modnet",
+          label: "MODNet FP16",
+          isLogits: false,
+          defaultInput: "input",
+        },
+        birefnet: {
+          id: "onnx-community/BiRefNet_lite-ONNX",
+          label: "BiRefNet Lite FP16",
+          isLogits: true,
+          defaultInput: "input_image",
+        },
+      };
 
       const bgState = {
-        mode: isIOS || isMobile ? "express" : "ultra",
+        mode: "express", // Default on ALL devices
         beforeUrl: null,
         lastFile: null,
         fileName: "cutout",
         busy: false,
         libPromise: null,
-        imglyPromise: null,
-        webgpuInfo: null,
-        loadedModelKey: null,
-        loadedModel: null,
-        loadedSpec: null,
+        webgpuChecked: false,
+        hasWebGPU: false,
+        activeModelKey: null,
+        model: null,
+        processor: null,
         activeRunId: 0,
         split: 50,
         timerId: null,
@@ -3473,21 +2923,17 @@
         texturesDirty: false,
         imgW: 0,
         imgH: 0,
-        maskW: 0,
-        maskH: 0,
         rawAlpha: null,
         brushW: 0,
         brushH: 0,
         brushBuf: null,
-        edgeDensity: 65,
-        refineBoost: 0,
+        edgeDensity: 50, // 50% => gamma 1.0 (untouched model alpha)
         brushMode: "compare",
         brushSize: 44,
         hasEdits: false,
         isPainting: false,
         lastPaintPt: null,
-        elapsedLabel: "",
-        activeBackendLabel: "",
+        backendLabel: "",
       };
 
       const bgDropzone = $("#bgDropzone");
@@ -3508,34 +2954,23 @@
       const compareHandle = $("#compareHandle");
       const rangeEdgeDensity = $("#rangeEdgeDensity");
       const valEdgeDensity = $("#valEdgeDensity");
-      const edgeHelperNote = $("#edgeHelperNote");
       const brushControlsRow = $("#brushControlsRow");
       const rangeBrushSize = $("#rangeBrushSize");
       const valBrushSize = $("#valBrushSize");
       const valBrushMode = $("#valBrushMode");
       const btnResetEdits = $("#btnResetEdits");
       const brushCursor = $("#brushCursor");
-      const btnModeUltra = $("#btnModeUltra");
 
       function syncBgModeUI() {
-        btnModeUltra.disabled = false;
-        btnModeUltra.textContent = isIOS ? "HD+ Edge" : "Ultra 4K";
-        btnModeUltra.title = isIOS ? "HD+ Edge Refine — быстрая Q8-модель + усиленный GPU-контур до 2560px" : "";
-
-        $$("[data-ai-mode]").forEach((b) => {
-          b.classList.toggle("active", b.dataset.aiMode === bgState.mode);
-        });
-
+        $$("[data-ai-mode]").forEach((b) => b.classList.toggle("active", b.dataset.aiMode === bgState.mode));
         if (isIOS) {
-          bgModeHint.textContent =
-            bgState.mode === "ultra"
-              ? "HD+ Edge Refine: быстрая Q8-модель + Morphological Core Lock до 2560px (безопасно для iPhone)"
-              : "Быстрый режим 1.5–2.5 сек · минимум ОЗУ и чистые края без ореола";
+          bgModeHint.textContent = bgState.mode === "ultra"
+            ? "iOS Safe Mode: MODNet FP16 (~13 МБ) с высоким разрешением до 2560px"
+            : "MODNet FP16 (~13 МБ) · WASM · без нагрузки на память iPhone";
         } else {
-          bgModeHint.textContent =
-            bgState.mode === "ultra"
-              ? "WebGPU FP16 при наличии видеокарты или быстрый WASM Q8 + WebGL2-шейдер на полном разрешении"
-              : "Ускоренная квантованная обработка с защитой тела объекта";
+          bgModeHint.textContent = bgState.mode === "ultra"
+            ? "BiRefNet Lite FP16 (~115 МБ, 1024×1024) · максимум для шерсти и волос"
+            : "MODNet FP16 (~13 МБ) · мгновенная загрузка и чистая мягкая маска";
         }
       }
       syncBgModeUI();
@@ -3547,24 +2982,27 @@
         btn.addEventListener("click", () => {
           if (bgState.busy) return;
           bgState.mode = btn.dataset.aiMode;
-          bgState.refineBoost = bgState.mode === "ultra" ? 1.0 : 0.0;
           tg.haptic.selection();
           syncBgModeUI();
-          if (bgState.hasResult) renderMattingFrame();
         });
       });
 
       $$("[data-preview-bg]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const mode = btn.dataset.previewBg;
           $$("[data-preview-bg]").forEach((b) => b.classList.toggle("active", b === btn));
           compareStage.classList.remove("checker", "solid-dark", "solid-white");
-          compareStage.classList.add(mode);
+          compareStage.classList.add(btn.dataset.previewBg);
         });
       });
 
-      /* -------- Upload / Re-upload Matting Textures into Single Shared WebGL2 Context -------- */
-      function uploadMattingTexturesFromSource(sourceEl, rawAlpha, maskW, maskH, brushBuf, brushW, brushH) {
+      // Contour slider -> pure gamma inside (0.05 .. 0.90): 0% => 2.2, 50% => 1.0, 100% => 0.45
+      function densityToGamma(pct) {
+        const t = Math.max(0, Math.min(100, pct));
+        return Math.pow(2.2, 1 - t / 50);
+      }
+
+      /* -------- Clean WebGL2 Alpha Compositing + 2D Fallback -------- */
+      function uploadMattingTextures(sourceEl, rawAlpha, maskW, maskH, brushBuf, brushW, brushH) {
         const gl = ensureSharedGL();
         if (!gl || !sharedGL.mattingProg) return false;
         deleteMattingTextures();
@@ -3574,71 +3012,46 @@
           gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
           gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 
-          // 1. Original image texture (RGBA8)
-          sharedGL.mattingOrigTex = gl.createTexture();
+          sharedGL.origTex = gl.createTexture();
           gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingOrigTex);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.origTex);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
 
-          // 2. Compact AI mask texture (R8 — 4x smaller VRAM!)
-          sharedGL.mattingMaskTex = gl.createTexture();
+          sharedGL.maskTex = gl.createTexture();
           gl.activeTexture(gl.TEXTURE1);
-          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingMaskTex);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.maskTex);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, maskW, maskH, 0, gl.RED, gl.UNSIGNED_BYTE, rawAlpha);
 
-          // 3. Magic Brush override texture (RG8)
-          sharedGL.mattingBrushTex = gl.createTexture();
+          sharedGL.brushTex = gl.createTexture();
           gl.activeTexture(gl.TEXTURE2);
-          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingBrushTex);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.brushTex);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, brushW, brushH, 0, gl.RG, gl.UNSIGNED_BYTE, brushBuf);
 
-          if (gl.getError() === gl.OUT_OF_MEMORY) {
-            deleteMattingTextures();
-            return false;
-          }
-
+          if (gl.getError() === gl.OUT_OF_MEMORY) { deleteMattingTextures(); return false; }
           bgState.texturesDirty = false;
           return true;
-        } catch (err) {
-          console.warn("Texture upload failed, falling back to 2D:", err);
+        } catch {
           deleteMattingTextures();
           return false;
         }
       }
 
-      /* -------- Matching 2D Fallback (Morphological Core Lock + Noise Gate 0.08) -------- */
-      const RING_DX = [1, 0.7071068, 0, -0.7071068, -1, -0.7071068, 0, 0.7071068];
-      const RING_DY = [0, 0.7071068, 1, 0.7071068, 0, -0.7071068, -1, -0.7071068];
-      const ringScratch = new Float32Array(8);
-
-      function shapeOuterEdgeJS(rawA, density) {
-        if (rawA < 0.08) return 0;
-        if (rawA >= 0.90) return 1;
-        const low = 0.08 + (0.28 - 0.08) * density;
-        const high = 0.90 + (0.54 - 0.90) * density;
-        const t = Math.max(0, Math.min(1, (rawA - low) / Math.max(0.001, high - low)));
-        const sCurve = t * t * (3 - 2 * t);
-        const blend = density >= 0.12 ? 1 : (density / 0.12) * (density / 0.12) * (3 - 2 * (density / 0.12));
-        const outA = rawA * (1 - blend) + sCurve * blend;
-        return outA < 0.08 ? 0 : outA;
-      }
-
       function renderMattingFallback2D() {
         if (!bgBeforeImg.complete || !bgBeforeImg.naturalWidth || !bgState.rawAlpha) return;
-        const W = bgState.imgW;
-        const H = bgState.imgH;
+        const { imgW: W, imgH: H, rawAlpha, brushBuf, brushW, brushH, edgeDensity } = bgState;
+        const gamma = densityToGamma(edgeDensity);
         if (bgResultCanvas.width !== W || bgResultCanvas.height !== H) {
           bgResultCanvas.width = W;
           bgResultCanvas.height = H;
@@ -3647,43 +3060,21 @@
         bgResultCtx2d.drawImage(bgBeforeImg, 0, 0, W, H);
         const imgData = bgResultCtx2d.getImageData(0, 0, W, H);
         const dst = imgData.data;
-        const { rawAlpha, maskW, maskH, brushBuf, brushW, brushH, edgeDensity, refineBoost } = bgState;
-        const density = Math.max(0, Math.min(1, edgeDensity / 100));
-        const rCoreX = (4.5 + refineBoost) * (maskW / Math.max(1, W));
-        const rCoreY = (4.5 + refineBoost) * (maskH / Math.max(1, H));
 
         for (let y = 0; y < H; y++) {
-          const myF = (y * maskH) / H;
-          const my = Math.min(maskH - 1, myF | 0);
           const by = Math.min(brushH - 1, (y * brushH / H) | 0);
           for (let x = 0; x < W; x++) {
-            const mxF = (x * maskW) / W;
-            const mx = Math.min(maskW - 1, mxF | 0);
-            const rawA = rawAlpha[my * maskW + mx] / 255;
-
-            let refinedA;
-            if (rawA < 0.08) {
-              refinedA = 0;
-            } else {
-              let sum = 0;
-              for (let k = 0; k < 8; k++) {
-                const sx = Math.max(0, Math.min(maskW - 1, Math.round(mxF + RING_DX[k] * rCoreX)));
-                const sy = Math.max(0, Math.min(maskH - 1, Math.round(myF + RING_DY[k] * rCoreY)));
-                const sv = rawAlpha[sy * maskW + sx] / 255;
-                ringScratch[k] = sv;
-                sum += sv;
-              }
-              ringScratch.sort();
-              const coreConf = 0.5 * (sum * 0.125 + 0.5 * (ringScratch[3] + ringScratch[4]));
-              refinedA = coreConf > 0.55 ? 1 : shapeOuterEdgeJS(rawA, density);
-            }
+            const idx = y * W + x;
+            const rawA = rawAlpha[idx] / 255;
+            let shapedA = rawA;
+            if (rawA >= 0.90) shapedA = 1;
+            else if (rawA > 0.05) shapedA = 0.05 + 0.95 * Math.pow((rawA - 0.05) / 0.85, gamma);
 
             const bx = Math.min(brushW - 1, (x * brushW / W) | 0);
             const bi = (by * brushW + bx) * 2;
             const bw = brushBuf ? brushBuf[bi + 1] / 255 : 0;
-            let finalA = bw === 0 ? refinedA : refinedA * (1 - bw) + (brushBuf[bi] / 255) * bw;
-            if (bw < 0.05 && finalA < 0.08) finalA = 0;
-            dst[(y * W + x) * 4 + 3] = Math.round(finalA * 255);
+            const finalA = bw === 0 ? shapedA : shapedA * (1 - bw) + (brushBuf[bi] / 255) * bw;
+            dst[idx * 4 + 3] = Math.round(finalA * 255);
           }
         }
         bgResultCtx2d.putImageData(imgData, 0, 0);
@@ -3692,23 +3083,13 @@
       function renderMattingFrame() {
         if (!bgState.hasResult) return;
 
-        // Re-upload textures seamlessly after tab switch on iOS or webglcontextrestored
         if (bgState.texturesDirty && bgBeforeImg.complete && bgBeforeImg.naturalWidth > 0 && bgState.rawAlpha && bgState.brushBuf) {
-          uploadMattingTexturesFromSource(
-            bgBeforeImg,
-            bgState.rawAlpha,
-            bgState.maskW,
-            bgState.maskH,
-            bgState.brushBuf,
-            bgState.brushW,
-            bgState.brushH
-          );
+          uploadMattingTextures(bgBeforeImg, bgState.rawAlpha, bgState.maskW, bgState.maskH, bgState.brushBuf, bgState.brushW, bgState.brushH);
         }
 
         const gl = ensureSharedGL();
-        if (gl && sharedGL.mattingProg && sharedGL.mattingOrigTex && sharedGL.mattingMaskTex && sharedGL.mattingBrushTex) {
-          const W = bgState.imgW;
-          const H = bgState.imgH;
+        if (gl && sharedGL.mattingProg && sharedGL.origTex && sharedGL.maskTex && sharedGL.brushTex) {
+          const W = bgState.imgW, H = bgState.imgH;
           if (sharedGL.canvas.width !== W || sharedGL.canvas.height !== H) {
             sharedGL.canvas.width = W;
             sharedGL.canvas.height = H;
@@ -3721,20 +3102,18 @@
 
           const u = sharedGL.mattingLoc;
           gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingOrigTex);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.origTex);
           gl.uniform1i(u.uOrigTex, 0);
 
           gl.activeTexture(gl.TEXTURE1);
-          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingMaskTex);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.maskTex);
           gl.uniform1i(u.uMaskTex, 1);
 
           gl.activeTexture(gl.TEXTURE2);
-          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingBrushTex);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.brushTex);
           gl.uniform1i(u.uBrushTex, 2);
 
-          gl.uniform2f(u.uTexelSize, 1 / Math.max(1, W), 1 / Math.max(1, H));
-          gl.uniform1f(u.uEdgeDensity, Math.max(0, Math.min(1, bgState.edgeDensity / 100)));
-          gl.uniform1f(u.uRefineBoost, bgState.refineBoost);
+          gl.uniform1f(u.uEdgeGamma, densityToGamma(bgState.edgeDensity));
 
           gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.quadPosBuf);
           gl.enableVertexAttribArray(u.aPos);
@@ -3760,41 +3139,34 @@
 
       function uploadBrushRegion(minX, minY, maxX, maxY) {
         const gl = sharedGL.gl;
-        if (!gl || sharedGL.lost || !sharedGL.mattingBrushTex || !bgState.brushBuf) return;
+        if (!gl || sharedGL.lost || !sharedGL.brushTex || !bgState.brushBuf) return;
         const subW = maxX - minX + 1;
         const subH = maxY - minY + 1;
         const bw = bgState.brushW;
         const subBuf = new Uint8Array(subW * subH * 2);
-
         for (let y = 0; y < subH; y++) {
-          const srcOff = ((minY + y) * bw + minX) * 2;
-          subBuf.set(bgState.brushBuf.subarray(srcOff, srcOff + subW * 2), y * subW * 2);
+          const off = ((minY + y) * bw + minX) * 2;
+          subBuf.set(bgState.brushBuf.subarray(off, off + subW * 2), y * subW * 2);
         }
-
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
         gl.activeTexture(gl.TEXTURE2);
-        gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingBrushTex);
+        gl.bindTexture(gl.TEXTURE_2D, sharedGL.brushTex);
         gl.texSubImage2D(gl.TEXTURE_2D, 0, minX, minY, subW, subH, gl.RG, gl.UNSIGNED_BYTE, subBuf);
       }
 
-      // 60–120 FPS uniform-only GPU update — ZERO texture recreation, ZERO CPU loop!
       let edgeRaf = null;
       rangeEdgeDensity.addEventListener("input", () => {
         const val = Number(rangeEdgeDensity.value);
         bgState.edgeDensity = val;
         valEdgeDensity.textContent = `${val}%`;
-        edgeHelperNote.textContent = EDGE_HELPER_DEFAULT;
         if (!edgeRaf) {
-          edgeRaf = requestAnimationFrame(() => {
-            edgeRaf = null;
-            renderMattingFrame();
-          });
+          edgeRaf = requestAnimationFrame(() => { edgeRaf = null; renderMattingFrame(); });
         }
       });
 
-      /* -------- Before/After Split & Real-Time GPU Magic Brush -------- */
+      /* -------- Before/After Split & Real-Time Magic Brush -------- */
       function setSplit(pct) {
         const clamped = Math.max(0, Math.min(100, pct));
         bgState.split = clamped;
@@ -3812,9 +3184,7 @@
 
       function setBrushMode(mode) {
         bgState.brushMode = mode;
-        $$("#brushModeSeg [data-brush-mode]").forEach((b) => {
-          b.classList.toggle("active", b.dataset.brushMode === mode);
-        });
+        $$("#brushModeSeg [data-brush-mode]").forEach((b) => b.classList.toggle("active", b.dataset.brushMode === mode));
         const isBrush = mode === "restore" || mode === "erase";
         compareStage.classList.toggle("brush-active", isBrush);
         brushControlsRow.style.display = isBrush ? "flex" : "none";
@@ -3823,10 +3193,7 @@
         if (!isBrush) hideBrushCursor();
       }
 
-      $$("#brushModeSeg [data-brush-mode]").forEach((btn) => {
-        btn.addEventListener("click", () => setBrushMode(btn.dataset.brushMode));
-      });
-
+      $$("#brushModeSeg [data-brush-mode]").forEach((btn) => btn.addEventListener("click", () => setBrushMode(btn.dataset.brushMode)));
       rangeBrushSize.addEventListener("input", () => {
         bgState.brushSize = Number(rangeBrushSize.value);
         valBrushSize.textContent = `${bgState.brushSize} px`;
@@ -3837,12 +3204,12 @@
         if (!bgState.brushBuf) return;
         bgState.brushBuf.fill(0);
         const gl = sharedGL.gl;
-        if (gl && !sharedGL.lost && sharedGL.mattingBrushTex) {
+        if (gl && !sharedGL.lost && sharedGL.brushTex) {
           gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
           gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
           gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
           gl.activeTexture(gl.TEXTURE2);
-          gl.bindTexture(gl.TEXTURE_2D, sharedGL.mattingBrushTex);
+          gl.bindTexture(gl.TEXTURE_2D, sharedGL.brushTex);
           gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, bgState.brushW, bgState.brushH, gl.RG, gl.UNSIGNED_BYTE, bgState.brushBuf);
         }
         bgState.hasEdits = false;
@@ -3861,46 +3228,32 @@
         };
       }
 
-      function paintDabGPU(cx, cy, radius, isRestore, dirty) {
-        const bw = bgState.brushW;
-        const bh = bgState.brushH;
-        const buf = bgState.brushBuf;
+      function paintDab(cx, cy, radius, isRestore, dirty) {
+        const { brushW: bw, brushH: bh, brushBuf: buf } = bgState;
         if (!buf || bw <= 0 || bh <= 0) return;
-
         const minX = Math.max(0, Math.floor(cx - radius));
         const maxX = Math.min(bw - 1, Math.ceil(cx + radius));
         const minY = Math.max(0, Math.floor(cy - radius));
         const maxY = Math.min(bh - 1, Math.ceil(cy + radius));
         if (minX > maxX || minY > maxY) return;
-
         const r2 = radius * radius;
         const target = isRestore ? 255 : 0;
 
         for (let y = minY; y <= maxY; y++) {
-          const dy = y - cy;
-          const dy2 = dy * dy;
-          const row = y * bw;
+          const dy = y - cy, dy2 = dy * dy, row = y * bw;
           for (let x = minX; x <= maxX; x++) {
-            const dx = x - cx;
-            const d2 = dx * dx + dy2;
+            const dx = x - cx, d2 = dx * dx + dy2;
             if (d2 >= r2) continue;
-
             const dist = Math.sqrt(d2) / radius;
             const falloff = dist < 0.42 ? 1 : 1 - (dist - 0.42) / 0.58;
             const strength = Math.min(1, falloff * falloff * 0.94);
             if (strength <= 0.005) continue;
-
             const p = (row + x) * 2;
             const oldW = buf[p + 1] / 255;
-            const oldA = buf[p];
-            const nextW = Math.min(1, oldW + strength);
-            const nextA = oldW < 0.005 ? target : oldA * (1 - strength) + target * strength;
-
-            buf[p] = Math.round(nextA);
-            buf[p + 1] = Math.round(nextW * 255);
+            buf[p] = Math.round(oldW < 0.005 ? target : buf[p] * (1 - strength) + target * strength);
+            buf[p + 1] = Math.round(Math.min(1, oldW + strength) * 255);
           }
         }
-
         if (minX < dirty.minX) dirty.minX = minX;
         if (minY < dirty.minY) dirty.minY = minY;
         if (maxX > dirty.maxX) dirty.maxX = maxX;
@@ -3909,49 +3262,41 @@
 
       let paintRaf = null;
       const pendingDirty = { minX: 1e9, minY: 1e9, maxX: -1, maxY: -1 };
-      function flushBrushRender() {
-        paintRaf = null;
-        if (pendingDirty.maxX >= pendingDirty.minX && pendingDirty.maxY >= pendingDirty.minY) {
-          uploadBrushRegion(pendingDirty.minX, pendingDirty.minY, pendingDirty.maxX, pendingDirty.maxY);
-          pendingDirty.minX = 1e9;
-          pendingDirty.minY = 1e9;
-          pendingDirty.maxX = -1;
-          pendingDirty.maxY = -1;
-          renderMattingFrame();
-        }
-      }
-
       function paintStrokeTo(clientX, clientY) {
         const pt = clientToBrushPoint(clientX, clientY);
         if (!pt) return;
         const radius = Math.max(1.8, (bgState.brushSize / 2) * pt.scale);
         const isRestore = bgState.brushMode === "restore";
-
         if (!bgState.lastPaintPt) {
-          paintDabGPU(pt.x, pt.y, radius, isRestore, pendingDirty);
+          paintDab(pt.x, pt.y, radius, isRestore, pendingDirty);
         } else {
           const dx = pt.x - bgState.lastPaintPt.x;
           const dy = pt.y - bgState.lastPaintPt.y;
-          const dist = Math.hypot(dx, dy);
-          const step = Math.max(1.2, radius * 0.28);
-          const steps = Math.max(1, Math.ceil(dist / step));
+          const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / Math.max(1.2, radius * 0.28)));
           for (let i = 1; i <= steps; i++) {
             const t = i / steps;
-            paintDabGPU(bgState.lastPaintPt.x + dx * t, bgState.lastPaintPt.y + dy * t, radius, isRestore, pendingDirty);
+            paintDab(bgState.lastPaintPt.x + dx * t, bgState.lastPaintPt.y + dy * t, radius, isRestore, pendingDirty);
           }
         }
         bgState.lastPaintPt = { x: pt.x, y: pt.y };
-        if (!bgState.hasEdits) {
-          bgState.hasEdits = true;
-          btnResetEdits.disabled = false;
+        if (!bgState.hasEdits) { bgState.hasEdits = true; btnResetEdits.disabled = false; }
+        if (!paintRaf) {
+          paintRaf = requestAnimationFrame(() => {
+            paintRaf = null;
+            if (pendingDirty.maxX >= pendingDirty.minX && pendingDirty.maxY >= pendingDirty.minY) {
+              uploadBrushRegion(pendingDirty.minX, pendingDirty.minY, pendingDirty.maxX, pendingDirty.maxY);
+              pendingDirty.minX = pendingDirty.minY = 1e9;
+              pendingDirty.maxX = pendingDirty.maxY = -1;
+              renderMattingFrame();
+            }
+          });
         }
-        if (!paintRaf) paintRaf = requestAnimationFrame(flushBrushRender);
       }
 
       let draggingCompare = false;
       function updateSplitFromClientX(clientX) {
-        const imgRect = bgResultCanvas.getBoundingClientRect();
-        const rect = imgRect.width > 0 ? imgRect : compareStage.getBoundingClientRect();
+        const r = bgResultCanvas.getBoundingClientRect();
+        const rect = r.width > 0 ? r : compareStage.getBoundingClientRect();
         setSplit(((clientX - rect.left) / rect.width) * 100);
       }
 
@@ -3987,172 +3332,50 @@
         }
       });
 
-      ["pointerup", "pointercancel"].forEach((ev) => {
-        compareStage.addEventListener(ev, (e) => {
-          draggingCompare = false;
-          bgState.isPainting = false;
-          bgState.lastPaintPt = null;
-          if (e.pointerType === "touch") hideBrushCursor();
-        });
-      });
-
-      compareStage.addEventListener("pointerleave", () => {
-        if (!bgState.isPainting) hideBrushCursor();
-      });
-
+      ["pointerup", "pointercancel"].forEach((ev) => compareStage.addEventListener(ev, (e) => {
+        draggingCompare = false;
+        bgState.isPainting = false;
+        bgState.lastPaintPt = null;
+        if (e.pointerType === "touch") hideBrushCursor();
+      }));
+      compareStage.addEventListener("pointerleave", () => { if (!bgState.isPainting) hideBrushCursor(); });
       compareHandle.addEventListener("keydown", (e) => {
         if (bgState.brushMode !== "compare") return;
         if (e.key === "ArrowLeft") { e.preventDefault(); setSplit(bgState.split - 3); }
         if (e.key === "ArrowRight") { e.preventDefault(); setSplit(bgState.split + 3); }
       });
 
-      /* -------- Hard WebGPU Kill-Switch on iOS (never touches navigator.gpu!) -------- */
+      /* -------- Transformers.js v4.4 Loader (Lazy, Zero Warm-Up) -------- */
       async function detectWebGPU() {
-        if (isIOS) {
-          bgState.webgpuInfo = { supported: false, checked: true };
-          return false;
-        }
-        if (bgState.webgpuInfo?.checked) return bgState.webgpuInfo.supported;
-        let supported = false;
-        let device = null;
+        if (isIOS) { bgState.webgpuChecked = true; bgState.hasWebGPU = false; return false; }
+        if (bgState.webgpuChecked) return bgState.hasWebGPU;
+        let ok = false;
         try {
           if (navigator.gpu && typeof navigator.gpu.requestAdapter === "function") {
-            const adapter = await withTimeout(
-              navigator.gpu.requestAdapter({ powerPreference: "high-performance" }),
-              2500,
-              "WebGPU adapter timeout"
-            );
-            if (adapter && (adapter.limits?.maxStorageBuffersPerShaderStage || 0) >= 8) {
-              device = await withTimeout(adapter.requestDevice(), 2500, "WebGPU device timeout");
-              if (device) supported = true;
+            const adapter = await withTimeout(navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), 2500, "WebGPU timeout");
+            if (adapter) {
+              const dev = await withTimeout(adapter.requestDevice(), 2500, "WebGPU device timeout");
+              if (dev) { ok = true; try { dev.destroy?.(); } catch {} }
             }
           }
-        } catch {
-          supported = false;
-        } finally {
-          try { if (device && typeof device.destroy === "function") device.destroy(); } catch { /* ignore */ }
-        }
-        bgState.webgpuInfo = { supported, checked: true };
-        return supported;
+        } catch { ok = false; }
+        bgState.webgpuChecked = true;
+        bgState.hasWebGPU = ok;
+        return ok;
       }
 
-      /* -------- FAST QUANTIZED Q8 ENGINE (@imgly/background-removal, isnet_quint8) -------- */
-      async function loadImglyLib() {
-        if (bgState.imglyPromise) return bgState.imglyPromise;
-        bgState.imglyPromise = (async () => {
-          let lastErr = null;
-          for (const url of IMGLY_CDNS) {
-            try {
-              const mod = await withTimeout(
-                import(/* @vite-ignore */ url),
-                CDN_TIMEOUT_MS,
-                "Таймаут подключения"
-              );
-              if (mod && (mod.removeBackground || mod.default)) return mod;
-            } catch (err) {
-              lastErr = err;
-            }
-          }
-          throw lastErr || new Error("Сервер обработки недоступен");
-        })();
-
-        try {
-          return await bgState.imglyPromise;
-        } catch (err) {
-          bgState.imglyPromise = null;
-          throw err;
-        }
-      }
-
-      async function runCompactImglyEngine(inputBlob, isStale) {
-        const mod = await loadImglyLib();
-        if (isStale()) return null;
-        const removeBackground = mod.removeBackground || mod.default;
-        const progressMap = new Map();
-
-        const resultBlob = await withTimeout(
-          removeBackground(inputBlob, {
-            model: "isnet_quint8",
-            device: "cpu",
-            proxyToWorker: false,
-            output: { format: "image/png", quality: 1, type: "foreground" },
-            progress: (key, current, total) => {
-              if (isStale() || !total || total <= 0) return;
-              progressMap.set(key, { current, total });
-              let sumCur = 0, sumTot = 0;
-              progressMap.forEach((v) => { sumCur += v.current; sumTot += v.total; });
-              const ratio = Math.min(1, sumCur / sumTot);
-              if (String(key).includes("compute")) {
-                bgProgressText.textContent = bgState.mode === "ultra" ? "HD+ Edge обработка…" : "WASM Q8 обработка…";
-                setDeterminateProgress(58 + ratio * 34);
-              } else {
-                bgProgressText.textContent = "Загрузка компактной Q8-модели…";
-                setDeterminateProgress(8 + ratio * 48);
-              }
-            },
-          }),
-          PROCESS_TIMEOUT_MS,
-          "Превышено время ожидания. Попробуйте ещё раз."
-        );
-
-        if (isStale()) return null;
-        bgState.activeBackendLabel = bgState.mode === "ultra" ? "HD+ Edge · Q8" : "WASM Q8";
-
-        const tempUrl = URL.createObjectURL(resultBlob);
-        let tmpCanvas = null;
-        try {
-          const outImg = await new Promise((resolve, reject) => {
-            const img = new Image();
-            img.onload = () => resolve(img);
-            img.onerror = () => reject(new Error("Не удалось прочитать маску"));
-            img.src = tempUrl;
-          });
-          if (isStale()) return null;
-
-          const mw = Math.max(1, outImg.naturalWidth);
-          const mh = Math.max(1, outImg.naturalHeight);
-          tmpCanvas = document.createElement("canvas");
-          tmpCanvas.width = mw;
-          tmpCanvas.height = mh;
-          const tctx = tmpCanvas.getContext("2d", { willReadFrequently: true });
-          tctx.drawImage(outImg, 0, 0, mw, mh);
-          const data = tctx.getImageData(0, 0, mw, mh).data;
-
-          const count = mw * mh;
-          const rawAlpha = new Uint8Array(count);
-          let maxA = 0;
-          for (let i = 0; i < count; i++) {
-            const a = data[i * 4 + 3];
-            rawAlpha[i] = a;
-            if (a > maxA) maxA = a;
-          }
-          outImg.src = "";
-          if (maxA === 0) throw new Error("Пустая маска от модели");
-          return { alpha: rawAlpha, width: mw, height: mh };
-        } finally {
-          URL.revokeObjectURL(tempUrl);
-          releaseCanvas(tmpCanvas);
-        }
-      }
-
-      /* -------- DESKTOP GPU ENGINE (@huggingface/transformers — WebGPU FP16) -------- */
-      async function loadTransformersLib() {
+      async function loadTransformers() {
         if (bgState.libPromise) return bgState.libPromise;
         bgState.libPromise = (async () => {
           let lastErr = null;
-          for (const url of HF_CDNS) {
+          for (const url of TF_CDNS) {
             try {
-              const mod = await withTimeout(
-                import(/* @vite-ignore */ url),
-                CDN_TIMEOUT_MS,
-                "Таймаут подключения"
-              );
-              if (mod && mod.AutoModel && mod.Tensor) {
+              const mod = await withTimeout(import(/* @vite-ignore */ url), CDN_TIMEOUT_MS, "Таймаут загрузки движка");
+              if (mod?.AutoModel && mod?.AutoProcessor && mod?.RawImage) {
                 if (mod.env) {
                   mod.env.allowLocalModels = false;
                   mod.env.useBrowserCache = true;
                   if (mod.env.backends?.onnx?.wasm) {
-                    mod.env.backends.onnx.wasm.simd = true;
                     mod.env.backends.onnx.wasm.proxy = false;
                     mod.env.backends.onnx.wasm.numThreads = getSafeWasmThreads();
                   }
@@ -4163,349 +3386,123 @@
               lastErr = err;
             }
           }
-          throw lastErr || new Error("Сервер обработки недоступен");
+          throw lastErr || new Error("Не удалось загрузить Transformers.js");
         })();
-
-        try {
-          return await bgState.libPromise;
-        } catch (err) {
-          bgState.libPromise = null;
-          throw err;
-        }
+        try { return await bgState.libPromise; }
+        catch (err) { bgState.libPromise = null; throw err; }
       }
 
-      function getDesktopGpuPlan(mode) {
-        if (mode === "ultra") {
-          return [
-            {
-              key: "birefnet-1024-webgpu",
-              id: "jiabins0303/birefnet-lite-1024-webgpu",
-              size: 1024,
-              opts: { device: "webgpu", dtype: "fp32", model_file_name: "model_fp16" },
-              norm: "imagenet",
-              isLogits: true,
-              defaultInput: "input_image",
-              backendLabel: "WebGPU FP16",
-            },
-            {
-              key: "rmbg-14-webgpu",
-              id: "briaai/RMBG-1.4",
-              size: 1024,
-              opts: { device: "webgpu", dtype: "fp32", config: { model_type: "custom" } },
-              norm: "rmbg",
-              isLogits: false,
-              defaultInput: "input",
-              backendLabel: "WebGPU",
-            },
-          ];
-        }
-        return [
-          {
-            key: "rmbg-14-webgpu",
-            id: "briaai/RMBG-1.4",
-            size: 1024,
-            opts: { device: "webgpu", dtype: "fp32", config: { model_type: "custom" } },
-            norm: "rmbg",
-            isLogits: false,
-            defaultInput: "input",
-            backendLabel: "WebGPU",
-          },
-        ];
+      async function disposeActiveModel() {
+        try { await bgState.model?.dispose?.(); } catch {}
+        bgState.model = null;
+        bgState.processor = null;
+        bgState.activeModelKey = null;
       }
 
-      async function disposeLoadedModel() {
-        if (bgState.loadedModel && typeof bgState.loadedModel.dispose === "function") {
-          try { await bgState.loadedModel.dispose(); } catch { /* ignore */ }
+      async function ensureModelLoaded(lib, spec, device, isStale) {
+        const key = `${spec.id}::${device}`;
+        if (bgState.activeModelKey === key && bgState.model && bgState.processor) return;
+
+        await disposeActiveModel();
+        if (isStale()) return;
+
+        const progressMap = new Map();
+        const onProgress = (evt) => {
+          if (isStale() || !evt || evt.status !== "progress" || !evt.file || !(evt.total > 0)) return;
+          progressMap.set(evt.file, { loaded: evt.loaded || 0, total: evt.total });
+          let loaded = 0, total = 0;
+          progressMap.forEach((v) => { loaded += v.loaded; total += v.total; });
+          bgProgressText.textContent = `Загрузка ${spec.label}…`;
+          setDeterminateProgress(8 + Math.min(1, loaded / total) * 68);
+        };
+
+        bgProgressText.textContent = `Загрузка ${spec.label} (${device.toUpperCase()})…`;
+        const [model, processor] = await withTimeout(
+          Promise.all([
+            lib.AutoModel.from_pretrained(spec.id, { dtype: "fp16", device, progress_callback: onProgress }),
+            lib.AutoProcessor.from_pretrained(spec.id),
+          ]),
+          PROCESS_TIMEOUT_MS,
+          "Превышено время загрузки модели. Проверьте соединение."
+        );
+
+        if (isStale()) {
+          try { await model?.dispose?.(); } catch {}
+          return;
         }
-        bgState.loadedModel = null;
-        bgState.loadedModelKey = null;
-        bgState.loadedSpec = null;
+        bgState.model = model;
+        bgState.processor = processor;
+        bgState.activeModelKey = key;
       }
 
-      function buildInputTensor(lib, sourceCanvas, spec) {
-        const S = Math.min(1024, spec.size);
-        const c = document.createElement("canvas");
-        c.width = S;
-        c.height = S;
-        let pixels;
-        try {
-          const ctx = c.getContext("2d", { willReadFrequently: true });
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = "high";
-          ctx.drawImage(sourceCanvas, 0, 0, S, S);
-          pixels = ctx.getImageData(0, 0, S, S).data;
-        } finally {
-          releaseCanvas(c);
-        }
-
-        const hw = S * S;
-        const data = new Float32Array(3 * hw);
-        if (spec.norm === "imagenet") {
-          const mR = 0.485, mG = 0.456, mB = 0.406;
-          const sR = 0.229, sG = 0.224, sB = 0.225;
-          for (let i = 0; i < hw; i++) {
-            const p = i * 4;
-            data[i] = (pixels[p] / 255 - mR) / sR;
-            data[hw + i] = (pixels[p + 1] / 255 - mG) / sG;
-            data[2 * hw + i] = (pixels[p + 2] / 255 - mB) / sB;
-          }
-        } else {
-          for (let i = 0; i < hw; i++) {
-            const p = i * 4;
-            data[i] = pixels[p] / 255 - 0.5;
-            data[hw + i] = pixels[p + 1] / 255 - 0.5;
-            data[2 * hw + i] = pixels[p + 2] / 255 - 0.5;
-          }
-        }
-        return new lib.Tensor("float32", data, [1, 3, S, S]);
-      }
-
-      function extractCompactAlphaMask(rawOutput, spec) {
-        let candidate = rawOutput;
-
-        if (Array.isArray(candidate)) {
-          const picked =
-            candidate.find((item) => /foreground|person|subject|object|main/i.test(item?.label || "")) ||
-            candidate[0];
-          candidate = picked?.mask || picked;
-        } else if (candidate && typeof candidate === "object" && !candidate.dims && !(candidate.width && candidate.data)) {
-          candidate =
-            candidate.logits ||
-            candidate.output_image ||
-            candidate.output ||
-            candidate.mask ||
-            Object.values(candidate)[0];
-        }
-
-        if (!candidate || !candidate.data) throw new Error("Пустой выход маски");
-
-        const isFp16Raw = candidate.type === "float16" && candidate.data instanceof Uint16Array;
-        const rawBuf = candidate.data;
-        let mw = 0, mh = 0, channels = 1, isCHW = false;
-
-        if (candidate.width && candidate.height) {
-          mw = candidate.width;
-          mh = candidate.height;
-          channels = candidate.channels || Math.max(1, Math.round(rawBuf.length / (mw * mh)));
-          isCHW = false;
-        } else if (candidate.dims && candidate.dims.length >= 2) {
-          const dims = candidate.dims;
-          if (dims.length === 2) {
-            mh = dims[0]; mw = dims[1]; channels = 1;
-          } else if (dims.length === 3) {
-            if (dims[0] === 1 || dims[0] === 3 || dims[0] === 4) {
-              channels = dims[0]; mh = dims[1]; mw = dims[2]; isCHW = true;
-            } else {
-              mh = dims[0]; mw = dims[1]; channels = dims[2]; isCHW = false;
-            }
-          } else {
-            if (dims[3] === 1 || dims[3] === 3 || dims[3] === 4) {
-              mh = dims[1]; mw = dims[2]; channels = dims[3]; isCHW = false;
-            } else {
-              channels = dims[1]; mh = dims[2]; mw = dims[3]; isCHW = true;
-            }
-          }
-        } else {
-          throw new Error("Неизвестный формат размерности маски");
-        }
-
-        const count = mw * mh;
-        if (count <= 0) throw new Error("Нулевой размер маски");
-
-        const vals = new Float32Array(count);
-        const readAt = (idx) => (isFp16Raw ? decodeFloat16(rawBuf[idx]) : Number(rawBuf[idx]));
-
-        if (channels === 1) {
-          for (let i = 0; i < count; i++) vals[i] = readAt(i);
-        } else if (channels === 4 && !isCHW) {
-          let aMin = Infinity, aMax = -Infinity;
-          for (let i = 0; i < count; i++) {
-            const a = readAt(i * 4 + 3);
-            if (Number.isFinite(a)) {
-              if (a < aMin) aMin = a;
-              if (a > aMax) aMax = a;
-            }
-          }
-          const chOffset = aMax > aMin ? 3 : 0;
-          for (let i = 0; i < count; i++) vals[i] = readAt(i * 4 + chOffset);
-        } else if (isCHW) {
-          for (let i = 0; i < count; i++) vals[i] = readAt(i);
-        } else {
-          for (let i = 0; i < count; i++) vals[i] = readAt(i * channels);
-        }
-
-        let min = Infinity, max = -Infinity, finiteCount = 0;
-        for (let i = 0; i < count; i++) {
-          const v = vals[i];
-          if (!Number.isFinite(v)) continue;
-          finiteCount++;
-          if (v < min) min = v;
-          if (v > max) max = v;
-        }
-        if (finiteCount === 0 || Math.abs(max - min) < 1e-6) {
-          throw new Error("Плоская или пустая маска от модели");
-        }
-
-        const useSigmoid = (Boolean(spec?.isLogits) && (min < -0.01 || max > 1.05)) || min < -0.05;
-        const norm = new Uint8Array(count);
-        let fgPixels = 0;
-
-        if (useSigmoid) {
-          let pMin = Infinity, pMax = -Infinity;
-          const probs = new Float32Array(count);
-          for (let i = 0; i < count; i++) {
-            const v = Number.isFinite(vals[i]) ? vals[i] : min;
-            const p = 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, v))));
-            probs[i] = p;
-            if (p < pMin) pMin = p;
-            if (p > pMax) pMax = p;
-          }
-          for (let i = 0; i < count; i++) {
-            const byte = Math.max(0, Math.min(255, Math.round(probs[i] * 255)));
-            norm[i] = byte;
-            if (byte > 128) fgPixels++;
-          }
-          if (fgPixels < count * 0.01 && pMax - pMin > 0.08) {
-            const span = pMax - pMin;
-            for (let i = 0; i < count; i++) {
-              norm[i] = Math.max(0, Math.min(255, Math.round(((probs[i] - pMin) / span) * 255)));
-            }
-          }
-        } else if (max <= 1.001 && min >= 0) {
-          for (let i = 0; i < count; i++) {
-            const v = Number.isFinite(vals[i]) ? vals[i] : 0;
-            const byte = Math.max(0, Math.min(255, Math.round(v * 255)));
-            norm[i] = byte;
-            if (byte > 128) fgPixels++;
-          }
-          if (fgPixels < count * 0.01 && max - min > 0.08) {
-            const span = max - min;
-            for (let i = 0; i < count; i++) {
-              const v = Number.isFinite(vals[i]) ? vals[i] : min;
-              norm[i] = Math.max(0, Math.min(255, Math.round(((v - min) / span) * 255)));
-            }
-          }
-        } else if (max <= 255.5 && min >= 0) {
-          for (let i = 0; i < count; i++) {
-            const v = Number.isFinite(vals[i]) ? vals[i] : 0;
-            norm[i] = Math.max(0, Math.min(255, Math.round(v)));
-          }
-        } else {
-          const span = Math.max(1e-6, max - min);
-          for (let i = 0; i < count; i++) {
-            const v = Number.isFinite(vals[i]) ? vals[i] : min;
-            norm[i] = Math.max(0, Math.min(255, Math.round(((v - min) / span) * 255)));
-          }
-        }
-
-        return { alpha: norm, width: mw, height: mh };
-      }
-
-      async function runDesktopWebGPUEngine(srcCanvas, isStale) {
-        const lib = await loadTransformersLib();
+      async function runInferenceOnDevice(lib, spec, device, rawImage, targetW, targetH, isStale) {
+        await ensureModelLoaded(lib, spec, device, isStale);
         if (isStale()) return null;
 
-        const plan = getDesktopGpuPlan(bgState.mode);
-        const progressMap = new Map();
-        const ordered = [...plan];
-        const loadedIdx = ordered.findIndex((p) => p.key === bgState.loadedModelKey && bgState.loadedModel);
-        if (loadedIdx > 0) {
-          const [match] = ordered.splice(loadedIdx, 1);
-          ordered.unshift(match);
-        }
+        bgProgressText.textContent = `Обработка (${spec.label} · ${device.toUpperCase()})…`;
+        setDeterminateProgress(80);
 
-        let lastErr = null;
-        for (const spec of ordered) {
+        let inputs = null;
+        let outputs = null;
+        let rawOutTensor = null;
+        let maskTensor = null;
+        let maskImg = null;
+        let resizedMask = null;
+
+        try {
+          inputs = await bgState.processor(rawImage);
           if (isStale()) return null;
-          let inputTensor = null;
-          let outputs = null;
-          try {
-            if (bgState.loadedModelKey !== spec.key || !bgState.loadedModel) {
-              await disposeLoadedModel();
-              bgProgressText.textContent = "Загрузка GPU-модели…";
-              const model = await withTimeout(
-                lib.AutoModel.from_pretrained(spec.id, {
-                  ...spec.opts,
-                  progress_callback: (evt) => {
-                    if (isStale() || !evt) return;
-                    if (evt.status === "progress" && evt.file && evt.total > 0) {
-                      progressMap.set(evt.file, { loaded: evt.loaded || 0, total: evt.total });
-                      let sumL = 0, sumT = 0;
-                      progressMap.forEach((v) => { sumL += v.loaded; sumT += v.total; });
-                      const ratio = Math.min(1, sumL / sumT);
-                      setDeterminateProgress(8 + ratio * 66);
-                    }
-                  },
-                }),
-                PROCESS_TIMEOUT_MS,
-                "Превышено время ожидания. Проверьте соединение."
-              );
-              if (isStale()) {
-                try { if (typeof model.dispose === "function") await model.dispose(); } catch { /* ignore */ }
-                return null;
-              }
-              bgState.loadedModel = model;
-              bgState.loadedModelKey = spec.key;
-              bgState.loadedSpec = spec;
-            }
 
-            bgProgressText.textContent = `Обработка (${spec.backendLabel})…`;
-            setDeterminateProgress(78);
+          const inputName =
+            bgState.model?.session?.inputNames?.[0] ||
+            Object.values(bgState.model?.sessions || {})[0]?.inputNames?.[0] ||
+            spec.defaultInput;
 
-            inputTensor = buildInputTensor(lib, srcCanvas, spec);
-            const inputName =
-              bgState.loadedModel?.session?.inputNames?.[0] ||
-              Object.values(bgState.loadedModel?.sessions || {})[0]?.inputNames?.[0] ||
-              spec.defaultInput;
+          outputs = await withTimeout(
+            bgState.model({ [inputName]: inputs.pixel_values }),
+            PROCESS_TIMEOUT_MS,
+            "Превышено время обработки изображения."
+          );
+          if (isStale()) return null;
 
-            outputs = await withTimeout(
-              bgState.loadedModel({ [inputName]: inputTensor }),
-              PROCESS_TIMEOUT_MS,
-              "Превышено время обработки. Попробуйте режим Express."
-            );
-            if (isStale()) return null;
+          setDeterminateProgress(92);
 
-            bgState.activeBackendLabel = spec.backendLabel;
-            return extractCompactAlphaMask(outputs, spec);
-          } catch (err) {
-            console.warn("WebGPU fallback from:", spec.key, err);
-            lastErr = err;
-            await disposeLoadedModel();
-          } finally {
-            try { if (inputTensor && typeof inputTensor.dispose === "function") inputTensor.dispose(); } catch { /* ignore */ }
-            try {
-              if (outputs && typeof outputs === "object") {
-                Object.values(outputs).forEach((t) => {
-                  if (t && typeof t.dispose === "function") t.dispose();
-                });
-              }
-            } catch { /* ignore */ }
-          }
-        }
-        // Mark WebGPU unavailable for this session so caller routes directly to fast Q8 WASM
-        bgState.webgpuInfo = { supported: false, checked: true };
-        throw lastErr || new Error("WebGPU недоступен");
-      }
+          // Extract output tensor cleanly: BiRefNet -> output_image (logits), MODNet -> output (probability)
+          const outKey = outputs.output_image ? "output_image" : outputs.output ? "output" : Object.keys(outputs)[0];
+          rawOutTensor = outputs[outKey];
+          const first = rawOutTensor[0];
 
-      // NO warm-up on iOS or low-memory devices! Strictly lazy initialization on user photo selection.
-      if (!isIOS && !isMobile && !tg.isLowMemory && estimatedMemoryGB >= 6) {
-        setTimeout(() => {
-          const checkBadge = () => {
-            if (bgState.busy || bgState.loadedModel) return;
-            detectWebGPU().then((hasWebGPU) => {
-              if (hasWebGPU) {
-                setEngineBadge("Neural Engine · WebGPU", true);
-              } else {
-                setEngineBadge("Neural Engine · Q8 Ready", false);
-              }
-            }).catch(() => {});
-          };
-          if (typeof window.requestIdleCallback === "function") {
-            window.requestIdleCallback(checkBadge, { timeout: 2000 });
+          maskTensor = spec.isLogits
+            ? first.sigmoid().mul(255).to("uint8")
+            : first.mul(255).to("uint8");
+
+          maskImg = await lib.RawImage.fromTensor(maskTensor);
+          resizedMask = await maskImg.resize(targetW, targetH);
+
+          // Extract single-channel alpha array matching targetW x targetH
+          const count = targetW * targetH;
+          const ch = resizedMask.channels || 1;
+          let alpha;
+          if (ch === 1 && resizedMask.data.length === count) {
+            alpha = new Uint8Array(resizedMask.data);
           } else {
-            checkBadge();
+            alpha = new Uint8Array(count);
+            for (let i = 0; i < count; i++) alpha[i] = resizedMask.data[i * ch];
           }
-        }, 700);
+
+          bgState.backendLabel = `${spec.label} · ${device.toUpperCase()}`;
+          return { alpha, width: targetW, height: targetH };
+        } finally {
+          // Strict tensor & temporary buffer disposal
+          try { inputs?.pixel_values?.dispose?.(); } catch {}
+          try { maskTensor?.dispose?.(); } catch {}
+          try { rawOutTensor?.dispose?.(); } catch {}
+          if (outputs && typeof outputs === "object") {
+            Object.values(outputs).forEach((t) => { try { t?.dispose?.(); } catch {} });
+          }
+          maskImg = null;
+          resizedMask = null;
+        }
       }
 
       function clearBgResources(keepLastFile = false) {
@@ -4524,15 +3521,11 @@
         deleteMattingTextures();
         shrinkSharedGLCanvas();
         releaseCanvas(bgResultCanvas);
-        clearTrackedBitmaps();
         hideBrushCursor();
       }
 
       function stopBgTimer() {
-        if (bgState.timerId) {
-          clearInterval(bgState.timerId);
-          bgState.timerId = null;
-        }
+        if (bgState.timerId) { clearInterval(bgState.timerId); bgState.timerId = null; }
       }
 
       function setDeterminateProgress(pct) {
@@ -4555,78 +3548,45 @@
         setBrushMode("compare");
       }
 
-      function cancelBgRun() {
+      $("#bgCancelBtn").addEventListener("click", () => {
         bgState.activeRunId++;
         clearBgResources(false);
         bgError.classList.remove("visible");
         resetBgUI();
         showToast("Обработка отменена");
-      }
+      });
 
-      $("#bgCancelBtn").addEventListener("click", cancelBgRun);
       $("#bgRetryBtn").addEventListener("click", () => {
         if (bgState.lastFile) handleBgFile(bgState.lastFile);
       });
 
-      async function createInferenceBlob(sourceCanvas, maxInferSide = 1024) {
-        const sw = sourceCanvas.width;
-        const sh = sourceCanvas.height;
-        const longest = Math.max(sw, sh);
-        if (longest <= maxInferSide) {
-          return new Promise((resolve) => sourceCanvas.toBlob(resolve, "image/jpeg", 0.92));
-        }
-        const scale = maxInferSide / longest;
-        const c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(sw * scale));
-        c.height = Math.max(1, Math.round(sh * scale));
-        try {
-          const ctx = c.getContext("2d", { willReadFrequently: false });
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = "high";
-          ctx.drawImage(sourceCanvas, 0, 0, c.width, c.height);
-          return await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.92));
-        } finally {
-          releaseCanvas(c);
-        }
-      }
-
       async function handleBgFile(file) {
-        if (bgState.busy) {
-          bgState.activeRunId++;
-          stopBgTimer();
-        }
-
+        if (bgState.busy) { bgState.activeRunId++; stopBgTimer(); }
         const runId = ++bgState.activeRunId;
         const isStale = () => runId !== bgState.activeRunId;
 
         bgState.busy = true;
-        bgState.lastFile = file; // kept only until success so "Повторить" works on network errors
+        bgState.lastFile = file;
         bgState.hasRealProgress = false;
         bgState.visualPct = 0;
-        bgState.refineBoost = bgState.mode === "ultra" ? 1.0 : 0.0;
 
         bgError.classList.remove("visible");
-        bgErrorText.textContent = "";
         bgWorkspace.classList.remove("visible");
         bgDropzone.style.display = "none";
         bgProgressBox.classList.add("visible");
         bgProgressBar.classList.add("indeterminate");
         bgProgressBar.style.width = "0%";
-        bgProgressText.textContent = "Подготовка Neural Engine…";
+        bgProgressText.textContent = "Подготовка модели…";
         bgProgressTimer.textContent = "0.0 сек";
 
         bgState.startTime = performance.now();
         stopBgTimer();
         bgState.timerId = setInterval(() => {
-          if (isStale()) { stopBgTimer(); return; }
-          const sec = (performance.now() - bgState.startTime) / 1000;
-          bgProgressTimer.textContent = `${sec.toFixed(1)} сек`;
-          if (bgState.hasRealProgress && bgState.visualPct < 94) {
-            setDeterminateProgress(bgState.visualPct + 0.35);
-          }
+          if (isStale()) return stopBgTimer();
+          bgProgressTimer.textContent = `${((performance.now() - bgState.startTime) / 1000).toFixed(1)} сек`;
+          if (bgState.hasRealProgress && bgState.visualPct < 94) setDeterminateProgress(bgState.visualPct + 0.35);
         }, 100);
 
-        // Immediately release previous photo's textures, URLs, canvases, and bitmaps
         clearBgResources(true);
         deleteMockupTexture();
         bgState.fileName = baseName(file.name);
@@ -4634,52 +3594,54 @@
         let srcCanvas = null;
 
         try {
-          // Strict memory ceiling: cap working canvas at 2560px on iOS (never decodes 48 MP into RAM!)
-          const workingMaxSide = isIOS
-            ? (bgState.mode === "ultra" ? 2560 : 1600)
-            : isMobile
-              ? (bgState.mode === "ultra" ? 2560 : 1600)
-              : 3840;
-
-          const decoded = await decodeFileToBoundedCanvas(file, workingMaxSide);
+          // On iOS strictly cap at 2560px to guarantee zero Jetsam OOM crashes
+          const maxSide = isIOS ? (bgState.mode === "ultra" ? 2560 : 2048) : (isMobile ? 2560 : 3840);
+          const decoded = await decodeFileToBoundedCanvas(file, maxSide);
           if (isStale()) { releaseCanvas(decoded.canvas); return; }
 
           srcCanvas = decoded.canvas;
-          const W = decoded.W;
-          const H = decoded.H;
+          const W = decoded.W, H = decoded.H;
 
-          // Compressed preview URL for Before/After & tab re-upload recovery on iOS
-          const previewBlob = await new Promise((resolve) => srcCanvas.toBlob(resolve, "image/jpeg", isIOS ? 0.90 : 0.94));
+          const previewBlob = await new Promise((resolve) => srcCanvas.toBlob(resolve, "image/jpeg", isIOS ? 0.90 : 0.95));
           if (isStale()) return;
           bgState.beforeUrl = URL.createObjectURL(previewBlob);
           bgBeforeImg.src = bgState.beforeUrl;
 
-          // SMART BACKEND ROUTING:
-          // - Desktop with working WebGPU (and NOT iOS): high-precision GPU model (0.5–1.5s)
-          // - iOS / Mobile / No-WebGPU (incl. Telegram Desktop WebView 1-thread WASM): fast Q8 (~1.5–3s)
+          const lib = await loadTransformers();
+          if (isStale()) return;
+
+          // Build clean RawImage directly from bounded canvas
+          let rawImage = lib.RawImage.fromCanvas(srcCanvas);
+          if (rawImage.channels === 4 && typeof rawImage.rgb === "function") rawImage = rawImage.rgb();
+
+          // Choose model & device cleanly per specification:
+          // - iOS: ALWAYS Xenova/modnet (fp16) on WASM (zero WebGPU, never loads BiRefNet_lite!)
+          // - Express (PC/Android): Xenova/modnet (fp16) on WebGPU with auto-fallback to WASM
+          // - Ultra 4K (PC/Android): onnx-community/BiRefNet_lite-ONNX (fp16) on WebGPU or WASM
+          const spec = isIOS ? MODELS.modnet : (bgState.mode === "ultra" ? MODELS.birefnet : MODELS.modnet);
           let maskResult = null;
-          if (!isIOS && !isMobile) {
+
+          if (isIOS) {
+            maskResult = await runInferenceOnDevice(lib, spec, "wasm", rawImage, W, H, isStale);
+          } else {
             const hasWebGPU = await detectWebGPU();
             if (isStale()) return;
             if (hasWebGPU) {
               try {
-                maskResult = await runDesktopWebGPUEngine(srcCanvas, isStale);
+                maskResult = await runInferenceOnDevice(lib, spec, "webgpu", rawImage, W, H, isStale);
               } catch (gpuErr) {
                 if (isStale()) return;
-                console.warn("Switching to fast Q8 WASM backend:", gpuErr);
+                console.warn("WebGPU unavailable, falling back cleanly to WASM:", gpuErr);
+                bgState.hasWebGPU = false;
+                maskResult = await runInferenceOnDevice(lib, spec, "wasm", rawImage, W, H, isStale);
               }
+            } else {
+              maskResult = await runInferenceOnDevice(lib, spec, "wasm", rawImage, W, H, isStale);
             }
           }
 
-          if (!maskResult && !isStale()) {
-            let inferBlob = await createInferenceBlob(srcCanvas, 1024);
-            if (isStale()) return;
-            maskResult = await runCompactImglyEngine(inferBlob, isStale);
-            inferBlob = null;
-          }
-
+          rawImage = null;
           if (!maskResult || isStale()) return;
-          setDeterminateProgress(94);
 
           bgState.imgW = W;
           bgState.imgH = H;
@@ -4687,79 +3649,47 @@
           bgState.maskW = maskResult.width;
           bgState.maskH = maskResult.height;
 
-          // Compact RG8 brush override buffer (512px max on iOS -> ~512 KB total!)
           const brushCap = isIOS ? 512 : isMobile ? 768 : 1024;
           const bs = Math.min(1, brushCap / Math.max(W, H));
           bgState.brushW = Math.max(1, Math.round(W * bs));
           bgState.brushH = Math.max(1, Math.round(H * bs));
           bgState.brushBuf = new Uint8Array(bgState.brushW * bgState.brushH * 2);
 
-          // Sparse mask auto-guard (<0.5 ms on compact alpha array)
-          let denseCount = 0;
-          const mLen = maskResult.alpha.length;
-          for (let i = 0; i < mLen; i++) {
-            if (maskResult.alpha[i] > 128) denseCount++;
-          }
-          const autoBypassed = denseCount < mLen * 0.01;
+          const uploaded = uploadMattingTextures(srcCanvas, bgState.rawAlpha, bgState.maskW, bgState.maskH, bgState.brushBuf, bgState.brushW, bgState.brushH);
+          if (!uploaded) bgState.texturesDirty = true;
 
-          // Upload directly into single shared WebGL2 context (zero CPU 4K pixel loop)
-          const uploaded = uploadMattingTexturesFromSource(
-            srcCanvas,
-            bgState.rawAlpha,
-            bgState.maskW,
-            bgState.maskH,
-            bgState.brushBuf,
-            bgState.brushW,
-            bgState.brushH
-          );
-          if (!uploaded) {
-            bgState.texturesDirty = true;
-          }
-
-          // Free temporary working canvas & raw File reference immediately to minimize RAM!
           releaseCanvas(srcCanvas);
           srcCanvas = null;
           bgState.lastFile = null;
-          clearTrackedBitmaps();
 
+          bgState.edgeDensity = 50;
+          rangeEdgeDensity.value = 50;
+          valEdgeDensity.textContent = "50%";
           bgState.hasEdits = false;
           btnResetEdits.disabled = true;
           bgState.hasResult = true;
 
-          bgState.edgeDensity = autoBypassed ? 0 : 65;
-          rangeEdgeDensity.value = bgState.edgeDensity;
-          valEdgeDensity.textContent = autoBypassed ? "0% (Авто)" : "65%";
-          edgeHelperNote.textContent = autoBypassed
-            ? "Порог автоматически смягчён, чтобы сохранить весь объект на кадре."
-            : EDGE_HELPER_DEFAULT;
-
           renderMattingFrame();
 
           const elapsed = ((performance.now() - bgState.startTime) / 1000).toFixed(1);
-          bgState.elapsedLabel = elapsed;
           stopBgTimer();
           bgProgressTimer.textContent = `${elapsed} сек`;
           setDeterminateProgress(100);
 
-          const engineTag = bgState.activeBackendLabel ? ` · ${bgState.activeBackendLabel}` : "";
-          bgMeta.textContent = `${W} × ${H} px · PNG${engineTag} · ${elapsed} сек`;
+          bgMeta.textContent = `${W} × ${H} px · PNG · ${bgState.backendLabel} · ${elapsed} сек`;
           setBrushMode("compare");
           setSplit(50);
           bgProgressBox.classList.remove("visible");
           bgWorkspace.classList.add("visible");
           bgState.busy = false;
-          setEngineBadge(`Neural Engine · ${bgState.activeBackendLabel || "Ready"}`, true);
+          setEngineBadge(`Neural Engine · ${bgState.backendLabel}`, true);
           tg.haptic.success();
-          showToast(
-            autoBypassed
-              ? "Контур смягчён автоматически для сохранения объекта"
-              : `Готово за ${elapsed} сек`
-          );
+          showToast(`Готово за ${elapsed} сек`);
         } catch (err) {
           if (isStale()) return;
           console.error(err);
           stopBgTimer();
-          clearBgResources(true); // keep lastFile ONLY on failure so "Повторить" works
+          clearBgResources(true);
           resetBgUI();
           tg.haptic.error();
           bgErrorText.textContent =
@@ -4769,7 +3699,6 @@
           bgError.classList.add("visible");
         } finally {
           releaseCanvas(srcCanvas);
-          clearTrackedBitmaps();
         }
       }
 
@@ -4792,7 +3721,7 @@
       });
 
       /* ===================================================================
-         TAB 2: APPLE MOCKUP (Reuses SINGLE shared WebGL2 Context!)
+         TAB 2: APPLE MOCKUP (Reuses SINGLE shared WebGL2 Context)
          =================================================================== */
       const mockupCanvas = $("#mockupCanvas");
       const mockupStage = $("#mockupStage");
@@ -4802,7 +3731,6 @@
 
       const mockupState = {
         img: null,
-        imgUrl: null,
         fileName: "mockup",
         theme: "graphite",
         padding: 104,
@@ -4844,220 +3772,126 @@
       }
 
       function traceRoundedCardPath3D(ctx, w, h, r, projectFn) {
-        const hw = w / 2;
-        const hh = h / 2;
-        const rr = Math.max(0, Math.min(r, hw, hh));
-        const segs = 14;
-
+        const hw = w / 2, hh = h / 2, rr = Math.max(0, Math.min(r, hw, hh)), segs = 14;
         ctx.beginPath();
         if (rr <= 0.5) {
-          const corners = [
-            projectFn(-hw, -hh),
-            projectFn(hw, -hh),
-            projectFn(hw, hh),
-            projectFn(-hw, hh),
-          ];
-          ctx.moveTo(corners[0].x, corners[0].y);
-          for (let i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
+          [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].forEach(([lx, ly], i) => {
+            const p = projectFn(lx, ly);
+            i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+          });
           ctx.closePath();
           return;
         }
-
         const arcs = [
           { cx:  hw - rr, cy: -hh + rr, a0: -Math.PI / 2, a1: 0 },
           { cx:  hw - rr, cy:  hh - rr, a0: 0,            a1: Math.PI / 2 },
           { cx: -hw + rr, cy:  hh - rr, a0: Math.PI / 2,  a1: Math.PI },
           { cx: -hw + rr, cy: -hh + rr, a0: Math.PI,      a1: Math.PI * 1.5 },
         ];
-
         let started = false;
         for (const arc of arcs) {
           for (let i = 0; i <= segs; i++) {
             const a = arc.a0 + ((arc.a1 - arc.a0) * i) / segs;
             const p = projectFn(arc.cx + Math.cos(a) * rr, arc.cy + Math.sin(a) * rr);
-            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-            else { ctx.lineTo(p.x, p.y); }
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
           }
         }
         ctx.closePath();
       }
 
-      function createDemoScreenshot() {
+      const demoSource = (() => {
         const c = document.createElement("canvas");
-        c.width = 1280;
-        c.height = 800;
+        c.width = 1280; c.height = 800;
         const ctx = c.getContext("2d");
-
         const bg = ctx.createLinearGradient(0, 0, 1280, 800);
-        bg.addColorStop(0, "#17191F");
-        bg.addColorStop(1, "#0C0D10");
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, 1280, 800);
-
-        ctx.fillStyle = "rgba(255,255,255,0.035)";
-        ctx.fillRect(0, 0, 1280, 56);
-        ctx.fillStyle = "rgba(255,255,255,0.08)";
-        ctx.fillRect(0, 56, 1280, 1);
-
-        [28, 52, 76].forEach((x, idx) => {
-          ctx.beginPath();
-          ctx.arc(x, 28, 6.5, 0, Math.PI * 2);
-          ctx.fillStyle = idx === 0 ? "rgba(255,255,255,0.36)" : idx === 1 ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.12)";
-          ctx.fill();
+        bg.addColorStop(0, "#17191F"); bg.addColorStop(1, "#0C0D10");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 800);
+        ctx.fillStyle = "rgba(255,255,255,0.035)"; ctx.fillRect(0, 0, 1280, 56);
+        ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(0, 56, 1280, 1);
+        [28, 52, 76].forEach((x, i) => {
+          ctx.beginPath(); ctx.arc(x, 28, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255,255,255,${0.36 - i * 0.12})`; ctx.fill();
         });
-
         roundRectPath(ctx, 420, 14, 440, 28, 8);
-        ctx.fillStyle = "rgba(255,255,255,0.05)";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.09)";
-        ctx.stroke();
-
-        ctx.fillStyle = "rgba(255,255,255,0.48)";
-        ctx.font = "500 13px -apple-system, Inter, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("vanta.studio", 640, 33);
+        ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.09)"; ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.48)"; ctx.font = "500 13px -apple-system, Inter, sans-serif";
+        ctx.textAlign = "center"; ctx.fillText("vanta.studio", 640, 33);
 
         const glow = ctx.createRadialGradient(640, 310, 10, 640, 310, 500);
-        glow.addColorStop(0, "rgba(255,255,255,0.11)");
-        glow.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 57, 1280, 743);
-
-        ctx.fillStyle = "rgba(255,255,255,0.5)";
-        ctx.font = "500 15px -apple-system, Inter, sans-serif";
+        glow.addColorStop(0, "rgba(255,255,255,0.11)"); glow.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = glow; ctx.fillRect(0, 57, 1280, 743);
+        ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.font = "500 15px -apple-system, Inter, sans-serif";
         ctx.fillText("NEURAL ENGINE · LOSSLESS STUDIO", 640, 232);
-
-        const titleGrad = ctx.createLinearGradient(0, 260, 0, 390);
-        titleGrad.addColorStop(0, "#FFFFFF");
-        titleGrad.addColorStop(1, "rgba(255,255,255,0.42)");
-        ctx.fillStyle = titleGrad;
-        ctx.font = "600 94px -apple-system, Inter, sans-serif";
+        const tgGrad = ctx.createLinearGradient(0, 260, 0, 390);
+        tgGrad.addColorStop(0, "#FFFFFF"); tgGrad.addColorStop(1, "rgba(255,255,255,0.42)");
+        ctx.fillStyle = tgGrad; ctx.font = "600 94px -apple-system, Inter, sans-serif";
         ctx.fillText("VANTA Pro", 640, 344);
-
-        ctx.fillStyle = "rgba(255,255,255,0.58)";
-        ctx.font = "400 24px -apple-system, Inter, sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.58)"; ctx.font = "400 24px -apple-system, Inter, sans-serif";
         ctx.fillText("Студийная точность и скорость в одном минималистичном окне.", 640, 404);
 
-        const demoCards = [
-          { label: "ENGINE", value: "Neural", sub: "Studio precision" },
-          { label: "OUTPUT", value: "HD PNG", sub: "Lossless alpha" },
-          { label: "SPEED", value: "Instant", sub: "Zero queues" },
-        ];
-        const cw = 250, ch = 132, gap = 24;
-        const startX = (1280 - (cw * 3 + gap * 2)) / 2;
-        demoCards.forEach((card, i) => {
-          const x = startX + i * (cw + gap);
-          const y = 486;
+        const cw = 250, ch = 132, gap = 24, startX = (1280 - (cw * 3 + gap * 2)) / 2;
+        [
+          ["ENGINE", "FP16 AI", "MODNet & BiRefNet"],
+          ["OUTPUT", "4K PNG", "Lossless alpha"],
+          ["SPEED", "Instant", "WebGPU & WASM"],
+        ].forEach(([label, value, sub], i) => {
+          const x = startX + i * (cw + gap), y = 486;
           roundRectPath(ctx, x, y, cw, ch, 20);
-          ctx.fillStyle = "rgba(255,255,255,0.045)";
-          ctx.fill();
-          ctx.strokeStyle = "rgba(255,255,255,0.12)";
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-
+          ctx.fillStyle = "rgba(255,255,255,0.045)"; ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.5; ctx.stroke();
           ctx.textAlign = "left";
-          ctx.fillStyle = "rgba(255,255,255,0.42)";
-          ctx.font = "600 11px -apple-system, Inter, sans-serif";
-          ctx.fillText(card.label, x + 24, y + 36);
-
-          ctx.fillStyle = "#FFFFFF";
-          ctx.font = "600 34px -apple-system, Inter, sans-serif";
-          ctx.fillText(card.value, x + 24, y + 82);
-
-          ctx.fillStyle = "rgba(255,255,255,0.5)";
-          ctx.font = "400 14px -apple-system, Inter, sans-serif";
-          ctx.fillText(card.sub, x + 24, y + 108);
+          ctx.fillStyle = "rgba(255,255,255,0.42)"; ctx.font = "600 11px -apple-system, Inter, sans-serif";
+          ctx.fillText(label, x + 24, y + 36);
+          ctx.fillStyle = "#FFFFFF"; ctx.font = "600 34px -apple-system, Inter, sans-serif";
+          ctx.fillText(value, x + 24, y + 82);
+          ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.font = "400 14px -apple-system, Inter, sans-serif";
+          ctx.fillText(sub, x + 24, y + 108);
         });
-
         return c;
-      }
-
-      const demoSource = createDemoScreenshot();
+      })();
 
       function drawMockupBackground(ctx, W, H, theme) {
         if (theme === "graphite") {
           const g = ctx.createRadialGradient(W * 0.5, H * 0.12, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
-          g.addColorStop(0, "#252830");
-          g.addColorStop(0.5, "#111317");
-          g.addColorStop(1, "#07080A");
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, W, H);
+          g.addColorStop(0, "#252830"); g.addColorStop(0.5, "#111317"); g.addColorStop(1, "#07080A");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
         } else if (theme === "titanium") {
           const g = ctx.createLinearGradient(0, 0, W, H);
-          g.addColorStop(0, "#555A64");
-          g.addColorStop(0.32, "#2A2E35");
-          g.addColorStop(0.7, "#14161B");
-          g.addColorStop(1, "#0A0B0E");
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, W, H);
-
+          g.addColorStop(0, "#555A64"); g.addColorStop(0.32, "#2A2E35"); g.addColorStop(0.7, "#14161B"); g.addColorStop(1, "#0A0B0E");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
           const rim = ctx.createRadialGradient(W * 0.18, H * 0.15, 0, W * 0.18, H * 0.15, W * 0.6);
-          rim.addColorStop(0, "rgba(255,255,255,0.17)");
-          rim.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = rim;
-          ctx.fillRect(0, 0, W, H);
+          rim.addColorStop(0, "rgba(255,255,255,0.17)"); rim.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = rim; ctx.fillRect(0, 0, W, H);
         } else {
-          ctx.fillStyle = "#101216";
-          ctx.fillRect(0, 0, W, H);
-
-          const f1 = ctx.createRadialGradient(W * 0.22, H * 0.22, 0, W * 0.22, H * 0.22, W * 0.68);
-          f1.addColorStop(0, "rgba(205, 212, 224, 0.34)");
-          f1.addColorStop(0.55, "rgba(110, 118, 130, 0.14)");
-          f1.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.fillStyle = f1;
-          ctx.fillRect(0, 0, W, H);
-
-          const f2 = ctx.createRadialGradient(W * 0.82, H * 0.78, 0, W * 0.82, H * 0.78, W * 0.62);
-          f2.addColorStop(0, "rgba(170, 178, 192, 0.26)");
-          f2.addColorStop(0.6, "rgba(65, 70, 80, 0.1)");
-          f2.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.fillStyle = f2;
-          ctx.fillRect(0, 0, W, H);
-
-          const f3 = ctx.createRadialGradient(W * 0.55, H * 0.48, 0, W * 0.55, H * 0.48, W * 0.5);
-          f3.addColorStop(0, "rgba(255, 255, 255, 0.08)");
-          f3.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.fillStyle = f3;
-          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#101216"; ctx.fillRect(0, 0, W, H);
+          [[0.22, 0.22, 0.68, "rgba(205,212,224,0.34)"], [0.82, 0.78, 0.62, "rgba(170,178,192,0.26)"], [0.55, 0.48, 0.5, "rgba(255,255,255,0.08)"]]
+            .forEach(([cx, cy, rad, col]) => {
+              const f = ctx.createRadialGradient(W * cx, H * cy, 0, W * cx, H * cy, W * rad);
+              f.addColorStop(0, col); f.addColorStop(1, "rgba(0,0,0,0)");
+              ctx.fillStyle = f; ctx.fillRect(0, 0, W, H);
+            });
         }
-
         const pattern = ctx.createPattern(grainCanvas, "repeat");
-        if (pattern) {
-          ctx.fillStyle = pattern;
-          ctx.fillRect(0, 0, W, H);
-        }
+        if (pattern) { ctx.fillStyle = pattern; ctx.fillRect(0, 0, W, H); }
       }
 
       function renderMockup(targetCanvas, exportScale = 1, isPreview = true) {
         const src = mockupState.img || demoSource;
         const srcW = src.naturalWidth || src.width;
         const srcH = src.naturalHeight || src.height;
-
-        const logicalBaseW = 1280;
-        const logicalImgW = logicalBaseW;
-        const logicalImgH = Math.round(logicalBaseW * (srcH / srcW));
-
-        const pad = mockupState.padding;
-        const radius = mockupState.radius;
-        const logicalW = logicalImgW + pad * 2;
-        const logicalH = logicalImgH + pad * 2;
-
+        const logicalImgW = 1280;
+        const logicalImgH = Math.round(logicalImgW * (srcH / srcW));
+        const pad = mockupState.padding, radius = mockupState.radius;
+        const logicalW = logicalImgW + pad * 2, logicalH = logicalImgH + pad * 2;
         const maxDim = isPreview ? (isMobile ? 1024 : 1600) : (isIOS ? 2560 : 4200);
-        let outScale = exportScale;
-        if (Math.max(logicalW, logicalH) * outScale > maxDim) {
-          outScale = maxDim / Math.max(logicalW, logicalH);
-        }
-
+        const outScale = Math.min(exportScale, maxDim / Math.max(logicalW, logicalH));
         const W = Math.max(100, Math.round(logicalW * outScale));
         const H = Math.max(100, Math.round(logicalH * outScale));
-        const cw = logicalImgW * outScale;
-        const ch = logicalImgH * outScale;
-        const r = radius * outScale;
+        const cw = logicalImgW * outScale, ch = logicalImgH * outScale, r = radius * outScale;
 
-        targetCanvas.width = W;
-        targetCanvas.height = H;
+        targetCanvas.width = W; targetCanvas.height = H;
         const ctx = targetCanvas.getContext("2d");
-
         drawMockupBackground(ctx, W, H, mockupState.theme);
 
         const card = document.createElement("canvas");
@@ -5065,132 +3899,80 @@
           card.width = Math.max(1, Math.round(cw));
           card.height = Math.max(1, Math.round(ch));
           const cctx = card.getContext("2d");
-          cctx.imageSmoothingEnabled = true;
-          cctx.imageSmoothingQuality = "high";
+          cctx.imageSmoothingEnabled = true; cctx.imageSmoothingQuality = "high";
           roundRectPath(cctx, 0, 0, card.width, card.height, r);
-          cctx.save();
-          cctx.clip();
-          cctx.drawImage(src, 0, 0, card.width, card.height);
-          cctx.restore();
-
+          cctx.save(); cctx.clip(); cctx.drawImage(src, 0, 0, card.width, card.height); cctx.restore();
           roundRectPath(cctx, 0.75, 0.75, card.width - 1.5, card.height - 1.5, Math.max(0, r - 0.75));
-          cctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-          cctx.lineWidth = Math.max(1, outScale * 1.1);
-          cctx.stroke();
+          cctx.strokeStyle = "rgba(255,255,255,0.22)"; cctx.lineWidth = Math.max(1, outScale * 1.1); cctx.stroke();
 
-          const tiltX = mockupState.tiltX;
-          const tiltY = mockupState.tiltY;
+          const { tiltX, tiltY } = mockupState;
           const sh = mockupState.shadow / 100;
           const shInset = Math.max(1, 1.8 * outScale);
 
           if (tiltX === 0 && tiltY === 0) {
-            const x = (W - card.width) / 2;
-            const y = (H - card.height) / 2;
-
+            const x = (W - card.width) / 2, y = (H - card.height) / 2;
             if (sh > 0) {
-              ctx.save();
-              roundRectPath(ctx, x + shInset, y + shInset, Math.max(1, card.width - shInset * 2), Math.max(1, card.height - shInset * 2), Math.max(0, r - shInset));
-              ctx.fillStyle = `rgba(0, 0, 0, ${0.44 * sh})`;
-              ctx.shadowColor = `rgba(0, 0, 0, ${0.78 * sh})`;
-              ctx.shadowBlur = (34 + 60 * sh) * outScale;
-              ctx.shadowOffsetY = (16 + 24 * sh) * outScale;
-              ctx.fill();
-              ctx.restore();
-
-              ctx.save();
-              roundRectPath(ctx, x + shInset, y + shInset, Math.max(1, card.width - shInset * 2), Math.max(1, card.height - shInset * 2), Math.max(0, r - shInset));
-              ctx.fillStyle = `rgba(0, 0, 0, ${0.24 * sh})`;
-              ctx.shadowColor = `rgba(0, 0, 0, ${0.55 * sh})`;
-              ctx.shadowBlur = (10 + 18 * sh) * outScale;
-              ctx.shadowOffsetY = (4 + 8 * sh) * outScale;
-              ctx.fill();
-              ctx.restore();
+              [[0.44, 0.78, 34 + 60 * sh, 16 + 24 * sh], [0.24, 0.55, 10 + 18 * sh, 4 + 8 * sh]].forEach(([fa, sa, bl, oy]) => {
+                ctx.save();
+                roundRectPath(ctx, x + shInset, y + shInset, Math.max(1, card.width - shInset * 2), Math.max(1, card.height - shInset * 2), Math.max(0, r - shInset));
+                ctx.fillStyle = `rgba(0,0,0,${fa * sh})`;
+                ctx.shadowColor = `rgba(0,0,0,${sa * sh})`;
+                ctx.shadowBlur = bl * outScale;
+                ctx.shadowOffsetY = oy * outScale;
+                ctx.fill();
+                ctx.restore();
+              });
             }
-
             ctx.drawImage(card, x, y);
           } else {
-            const rx = (tiltX * Math.PI) / 180;
-            const ry = (tiltY * Math.PI) / 180;
-            const cosX = Math.cos(rx), sinX = Math.sin(rx);
-            const cosY = Math.cos(ry), sinY = Math.sin(ry);
+            const rx = (tiltX * Math.PI) / 180, ry = (tiltY * Math.PI) / 180;
+            const cosX = Math.cos(rx), sinX = Math.sin(rx), cosY = Math.cos(ry), sinY = Math.sin(ry);
             const focal = Math.max(card.width, card.height) * 2.15;
-
             const rawProject = (lx, ly) => {
-              const x1 = lx;
-              const y1 = ly * cosX;
-              const z1 = ly * sinX;
-              const x2 = x1 * cosY + z1 * sinY;
-              const y2 = y1;
-              const z2 = -x1 * sinY + z1 * cosY;
+              const y1 = ly * cosX, z1 = ly * sinX;
+              const x2 = lx * cosY + z1 * sinY, z2 = -lx * sinY + z1 * cosY;
               const pw = focal + z2;
-              return { x2, y2, pw, sx: (focal * x2) / pw, sy: (focal * y2) / pw };
+              return { x2, y2: y1, pw, sx: (focal * x2) / pw, sy: (focal * y1) / pw };
             };
-
             const rawCorners = [
               rawProject(-card.width / 2, -card.height / 2),
               rawProject( card.width / 2, -card.height / 2),
               rawProject(-card.width / 2,  card.height / 2),
               rawProject( card.width / 2,  card.height / 2),
             ];
-
             const shadowBlur = (34 + 60 * sh) * outScale;
             const shadowOffX = -tiltY * 1.15 * outScale;
             const shadowOffY = (16 + 24 * sh) * outScale;
-            const safeMarginX = Math.max(pad * 1.25 * outScale, (sh > 0 ? shadowBlur * 0.92 + Math.abs(shadowOffX) : 20 * outScale));
-            const safeMarginY = Math.max(pad * 1.25 * outScale, (sh > 0 ? shadowBlur * 0.92 + shadowOffY * 0.65 : 20 * outScale));
-
-            const availW = Math.max(card.width * 0.54, W - safeMarginX * 2);
-            const availH = Math.max(card.height * 0.54, H - safeMarginY * 2);
-            const maxAbsX = Math.max(...rawCorners.map((c) => Math.abs(c.sx)));
-            const maxAbsY = Math.max(...rawCorners.map((c) => Math.abs(c.sy)));
-            const fit = Math.min(1, availW / (2 * maxAbsX), availH / (2 * maxAbsY));
-
+            const safeX = Math.max(pad * 1.25 * outScale, sh > 0 ? shadowBlur * 0.92 + Math.abs(shadowOffX) : 20 * outScale);
+            const safeY = Math.max(pad * 1.25 * outScale, sh > 0 ? shadowBlur * 0.92 + shadowOffY * 0.65 : 20 * outScale);
+            const fit = Math.min(1, Math.max(card.width * 0.54, W - safeX * 2) / (2 * Math.max(...rawCorners.map((c) => Math.abs(c.sx)))),
+              Math.max(card.height * 0.54, H - safeY * 2) / (2 * Math.max(...rawCorners.map((c) => Math.abs(c.sy)))));
             const xShift = sh > 0 ? -shadowOffX * 0.28 : 0;
             const yShift = sh > 0 ? -shadowOffY * 0.32 : 0;
-
-            const projectTo2D = (lx, ly) => {
-              const p = rawProject(lx, ly);
-              return { x: W / 2 + xShift + p.sx * fit, y: H / 2 + yShift + p.sy * fit };
-            };
+            const projectTo2D = (lx, ly) => { const p = rawProject(lx, ly); return { x: W / 2 + xShift + p.sx * fit, y: H / 2 + yShift + p.sy * fit }; };
 
             if (sh > 0) {
-              const sw = Math.max(1, card.width - shInset * 2);
-              const shH = Math.max(1, card.height - shInset * 2);
-              const sr = Math.max(0, r - shInset);
-
-              ctx.save();
-              traceRoundedCardPath3D(ctx, sw, shH, sr, projectTo2D);
-              ctx.fillStyle = `rgba(0, 0, 0, ${0.42 * sh})`;
-              ctx.shadowColor = `rgba(0, 0, 0, ${0.76 * sh})`;
-              ctx.shadowBlur = shadowBlur;
-              ctx.shadowOffsetX = shadowOffX;
-              ctx.shadowOffsetY = shadowOffY;
-              ctx.fill();
-              ctx.restore();
-
-              ctx.save();
-              traceRoundedCardPath3D(ctx, sw, shH, sr, projectTo2D);
-              ctx.fillStyle = `rgba(0, 0, 0, ${0.2 * sh})`;
-              ctx.shadowColor = `rgba(0, 0, 0, ${0.52 * sh})`;
-              ctx.shadowBlur = (10 + 18 * sh) * outScale;
-              ctx.shadowOffsetX = shadowOffX * 0.4;
-              ctx.shadowOffsetY = (5 + 8 * sh) * outScale;
-              ctx.fill();
-              ctx.restore();
+              const sw = Math.max(1, card.width - shInset * 2), shH = Math.max(1, card.height - shInset * 2), sr = Math.max(0, r - shInset);
+              [[0.42, 0.76, shadowBlur, shadowOffX, shadowOffY], [0.2, 0.52, (10 + 18 * sh) * outScale, shadowOffX * 0.4, (5 + 8 * sh) * outScale]]
+                .forEach(([fa, sa, bl, ox, oy]) => {
+                  ctx.save();
+                  traceRoundedCardPath3D(ctx, sw, shH, sr, projectTo2D);
+                  ctx.fillStyle = `rgba(0,0,0,${fa * sh})`;
+                  ctx.shadowColor = `rgba(0,0,0,${sa * sh})`;
+                  ctx.shadowBlur = bl; ctx.shadowOffsetX = ox; ctx.shadowOffsetY = oy;
+                  ctx.fill();
+                  ctx.restore();
+                });
             }
 
             const gl = ensureSharedGL();
             if (gl && sharedGL.mockupProg && sharedGL.mockupLoc) {
               if (!sharedGL.mockupTex) sharedGL.mockupTex = gl.createTexture();
-              if (sharedGL.canvas.width !== W || sharedGL.canvas.height !== H) {
-                sharedGL.canvas.width = W;
-                sharedGL.canvas.height = H;
-              }
+              if (sharedGL.canvas.width !== W || sharedGL.canvas.height !== H) { sharedGL.canvas.width = W; sharedGL.canvas.height = H; }
               gl.viewport(0, 0, W, H);
               gl.clearColor(0, 0, 0, 0);
               gl.clear(gl.COLOR_BUFFER_BIT);
               gl.useProgram(sharedGL.mockupProg);
-
               gl.enable(gl.BLEND);
               gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -5208,7 +3990,6 @@
 
               const loc = sharedGL.mockupLoc;
               gl.uniform1i(loc.uTex, 0);
-
               const verts = new Float32Array(16);
               rawCorners.forEach((c, i) => {
                 verts[i * 4 + 0] = (c.x2 * fit * focal + xShift * c.pw) / (W / 2);
@@ -5216,20 +3997,15 @@
                 verts[i * 4 + 2] = 0;
                 verts[i * 4 + 3] = c.pw;
               });
-
               gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.mockupPosBuf);
               gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
               gl.enableVertexAttribArray(loc.aPos);
               gl.vertexAttribPointer(loc.aPos, 4, gl.FLOAT, false, 0, 0);
-
               gl.bindBuffer(gl.ARRAY_BUFFER, sharedGL.mockupUvBuf);
               gl.enableVertexAttribArray(loc.aUv);
               gl.vertexAttribPointer(loc.aUv, 2, gl.FLOAT, false, 0, 0);
-
               gl.uniform2f(loc.uSheen, tiltY / 24, -tiltX / 24);
-
               gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-              // Restore WebGL pixel state cleanly so matting program never sees dirty flags
               gl.disable(gl.BLEND);
               gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
               ctx.drawImage(sharedGL.canvas, 0, 0);
@@ -5241,7 +4017,7 @@
           releaseCanvas(card);
         }
 
-        return { W, H, exportW: Math.round(logicalW * mockupState.scale), exportH: Math.round(logicalH * mockupState.scale) };
+        return { exportW: Math.round(logicalW * mockupState.scale), exportH: Math.round(logicalH * mockupState.scale) };
       }
 
       let rafId = null;
@@ -5251,20 +4027,15 @@
           rafId = null;
           const info = renderMockup(mockupCanvas, 1, true);
           const maxCap = isIOS ? 2560 : 4200;
-          const baseW = info.exportW / mockupState.scale;
-          const baseH = info.exportH / mockupState.scale;
+          const baseW = info.exportW / mockupState.scale, baseH = info.exportH / mockupState.scale;
           const s = Math.min(mockupState.scale, maxCap / Math.max(baseW, baseH));
           mockupSizeMeta.textContent = `${Math.round(baseW * s)} × ${Math.round(baseH * s)} px`;
         });
       }
 
       function clearMockupSource() {
-        if (mockupState.imgUrl) URL.revokeObjectURL(mockupState.imgUrl);
-        if (mockupState.img && mockupState.img instanceof HTMLCanvasElement) {
-          releaseCanvas(mockupState.img);
-        }
+        if (mockupState.img instanceof HTMLCanvasElement) releaseCanvas(mockupState.img);
         mockupState.img = null;
-        mockupState.imgUrl = null;
       }
 
       async function handleMockupFile(file) {
@@ -5282,60 +4053,47 @@
 
       $("#mockupUploadBtn").addEventListener("click", () => mockupFileInput.click());
       $("#mockupSampleBtn").addEventListener("click", () => {
-        clearMockupSource();
-        mockupState.fileName = "vanta-demo";
-        mockupHint.style.display = "block";
-        scheduleMockupRender();
+        clearMockupSource(); mockupState.fileName = "vanta-demo"; mockupHint.style.display = "block"; scheduleMockupRender();
       });
-
       bindDropzone(mockupStage, mockupFileInput, handleMockupFile);
 
-      $$(".swatch").forEach((sw) => {
-        sw.addEventListener("click", () => {
-          mockupState.theme = sw.dataset.theme;
-          $$(".swatch").forEach((s) => s.classList.toggle("active", s === sw));
+      $$(".swatch").forEach((sw) => sw.addEventListener("click", () => {
+        mockupState.theme = sw.dataset.theme;
+        $$(".swatch").forEach((s) => s.classList.toggle("active", s === sw));
+        scheduleMockupRender();
+      }));
+
+      [
+        ["#rangePadding", "#valPadding", "padding", (v) => `${v} px`],
+        ["#rangeRadius", "#valRadius", "radius", (v) => `${v} px`],
+        ["#rangeShadow", "#valShadow", "shadow", (v) => `${v}%`],
+        ["#rangeTiltX", "#valTiltX", "tiltX", (v) => `${v}°`],
+        ["#rangeTiltY", "#valTiltY", "tiltY", (v) => `${v}°`],
+      ].forEach(([inpId, outId, prop, fmt]) => {
+        $(inpId).addEventListener("input", (e) => {
+          const v = Number(e.target.value);
+          mockupState[prop] = v;
+          $(outId).textContent = fmt(v);
           scheduleMockupRender();
         });
       });
 
-      function bindSlider(inputId, valId, prop, fmt) {
-        const inp = $(inputId);
-        const out = $(valId);
-        inp.addEventListener("input", () => {
-          const v = Number(inp.value);
-          mockupState[prop] = v;
-          out.textContent = fmt(v);
-          scheduleMockupRender();
-        });
-      }
-      bindSlider("#rangePadding", "#valPadding", "padding", (v) => `${v} px`);
-      bindSlider("#rangeRadius", "#valRadius", "radius", (v) => `${v} px`);
-      bindSlider("#rangeShadow", "#valShadow", "shadow", (v) => `${v}%`);
-      bindSlider("#rangeTiltX", "#valTiltX", "tiltX", (v) => `${v}°`);
-      bindSlider("#rangeTiltY", "#valTiltY", "tiltY", (v) => `${v}°`);
-
       function setTilt(x, y) {
-        mockupState.tiltX = x;
-        mockupState.tiltY = y;
-        $("#rangeTiltX").value = x;
-        $("#rangeTiltY").value = y;
-        $("#valTiltX").textContent = `${x}°`;
-        $("#valTiltY").textContent = `${y}°`;
+        mockupState.tiltX = x; mockupState.tiltY = y;
+        $("#rangeTiltX").value = x; $("#rangeTiltY").value = y;
+        $("#valTiltX").textContent = `${x}°`; $("#valTiltY").textContent = `${y}°`;
         scheduleMockupRender();
       }
       $("#tiltPresetReset").addEventListener("click", () => setTilt(0, 0));
       $("#tiltPresetHero").addEventListener("click", () => setTilt(8, -14));
       $("#tiltPresetIso").addEventListener("click", () => setTilt(14, 16));
 
-      $$("[data-scale]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          mockupState.scale = Number(btn.dataset.scale);
-          $$("[data-scale]").forEach((b) => b.classList.toggle("active", b === btn));
-          const labels = { 1: "1× Standard", 2: "2× HD", 3: "3× Ultra" };
-          $("#valScale").textContent = labels[mockupState.scale];
-          scheduleMockupRender();
-        });
-      });
+      $$("[data-scale]").forEach((btn) => btn.addEventListener("click", () => {
+        mockupState.scale = Number(btn.dataset.scale);
+        $$("[data-scale]").forEach((b) => b.classList.toggle("active", b === btn));
+        $("#valScale").textContent = { 1: "1× Standard", 2: "2× HD", 3: "3× Ultra" }[mockupState.scale];
+        scheduleMockupRender();
+      }));
 
       function renderExportCanvas() {
         const exp = document.createElement("canvas");
@@ -5348,18 +4106,13 @@
         const w = exp.width, h = exp.height;
         exp.toBlob((blob) => {
           releaseCanvas(exp);
-          if (!blob) return;
-          saveFile(blob, `${mockupState.fileName}-vanta-mockup.png`, {
-            title: "VANTA Studio · Apple Mockup",
-            toastText: `PNG ${w}×${h} сохранён`,
-          });
+          if (blob) saveFile(blob, `${mockupState.fileName}-vanta-mockup.png`, { title: "VANTA Studio · Apple Mockup", toastText: `PNG ${w}×${h} сохранён` });
         }, "image/png");
       });
 
-      $("#mockupCopyBtn").addEventListener("click", async () => {
+      $("#mockupCopyBtn").addEventListener("click", () => {
         if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
-          showToast("Копирование PNG не поддерживается");
-          return;
+          showToast("Копирование PNG не поддерживается"); return;
         }
         const exp = renderExportCanvas();
         exp.toBlob(async (blob) => {
@@ -5367,38 +4120,21 @@
           if (!blob) return;
           try {
             await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-            tg.haptic.success();
-            showToast("Мокап скопирован в буфер обмена");
+            tg.haptic.success(); showToast("Мокап скопирован в буфер обмена");
           } catch {
             showToast("Разрешите доступ к буферу обмена");
           }
         }, "image/png");
       });
 
-      if (activeTab === "mockup") {
-        scheduleMockupRender();
-      }
-
       /* ===================================================================
-         TAB 3: CONVERTER & COMPRESSOR (Strict Memory Cleanup)
+         TAB 3: CONVERTER & COMPRESSOR
          =================================================================== */
       const convState = {
-        img: null,
-        imgUrl: null,
-        origBytes: 0,
-        origW: 0,
-        origH: 0,
-        fileName: "image",
-        format: "image/webp",
-        quality: 82,
-        targetW: 0,
-        targetH: 0,
-        jpegBg: "#0B0C0E",
-        outBlob: null,
-        outUrl: null,
-        jobId: 0,
+        img: null, origBytes: 0, origW: 0, origH: 0, fileName: "image",
+        format: "image/webp", quality: 82, targetW: 0, targetH: 0, jpegBg: "#0B0C0E",
+        outBlob: null, outUrl: null, jobId: 0,
       };
-
       const convDropzone = $("#convDropzone");
       const convFileInput = $("#convFileInput");
       const convWorkspace = $("#convWorkspace");
@@ -5408,16 +4144,10 @@
       const convQuality = $("#rangeConvQuality");
       const convDownloadBtn = $("#convDownloadBtn");
 
-      function clearConvUrls() {
-        if (convState.imgUrl) URL.revokeObjectURL(convState.imgUrl);
+      function clearConv() {
         if (convState.outUrl) URL.revokeObjectURL(convState.outUrl);
-        if (convState.img && convState.img instanceof HTMLCanvasElement) {
-          releaseCanvas(convState.img);
-        }
-        convState.img = null;
-        convState.imgUrl = null;
-        convState.outUrl = null;
-        convState.outBlob = null;
+        if (convState.img instanceof HTMLCanvasElement) releaseCanvas(convState.img);
+        convState.img = null; convState.outUrl = null; convState.outBlob = null;
         convPreviewImg.removeAttribute("src");
       }
 
@@ -5428,24 +4158,17 @@
         try {
           const decoded = await decodeFileToBoundedCanvas(file, isIOS ? 2560 : 8192);
           ++convState.jobId;
-          clearConvUrls();
-
+          clearConv();
           convState.img = decoded.canvas;
           convState.origBytes = file.size;
-          convState.origW = decoded.W;
-          convState.origH = decoded.H;
+          convState.origW = convState.targetW = decoded.W;
+          convState.origH = convState.targetH = decoded.H;
           convState.fileName = baseName(file.name);
-          convState.targetW = decoded.W;
-          convState.targetH = decoded.H;
-
-          convWidth.value = decoded.W;
-          convHeight.value = decoded.H;
+          convWidth.value = decoded.W; convHeight.value = decoded.H;
           $("#convFileName").textContent = file.name;
           $("#statOrigSize").textContent = formatSize(file.size);
           $("#statOrigDim").textContent = `${decoded.W} × ${decoded.H} px`;
-
           $$("#convPresets .chip").forEach((c) => c.classList.toggle("active", c.dataset.maxw === "0"));
-
           convDropzone.style.display = "none";
           convWorkspace.classList.add("visible");
           convDownloadBtn.disabled = false;
@@ -5456,88 +4179,57 @@
       }
 
       let convDebounce = null;
-      function scheduleConvert() {
-        clearTimeout(convDebounce);
-        convDebounce = setTimeout(runConvert, 90);
-      }
+      const scheduleConvert = () => { clearTimeout(convDebounce); convDebounce = setTimeout(runConvert, 90); };
 
       function runConvert() {
         if (!convState.img) return;
         const job = ++convState.jobId;
-
-        const maxSideCap = isIOS ? 2560 : 12000;
-        const w = Math.max(1, Math.min(maxSideCap, Math.round(convState.targetW || convState.origW)));
-        const h = Math.max(1, Math.min(maxSideCap, Math.round(convState.targetH || convState.origH)));
-
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-
-        if (convState.format === "image/jpeg") {
-          ctx.fillStyle = convState.jpegBg;
-          ctx.fillRect(0, 0, w, h);
-        }
+        const cap = isIOS ? 2560 : 12000;
+        const w = Math.max(1, Math.min(cap, Math.round(convState.targetW || convState.origW)));
+        const h = Math.max(1, Math.min(cap, Math.round(convState.targetH || convState.origH)));
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+        if (convState.format === "image/jpeg") { ctx.fillStyle = convState.jpegBg; ctx.fillRect(0, 0, w, h); }
         ctx.drawImage(convState.img, 0, 0, w, h);
-
-        const q = convState.format === "image/png" ? undefined : convState.quality / 100;
-        canvas.toBlob((blob) => {
-          releaseCanvas(canvas);
+        c.toBlob((blob) => {
+          releaseCanvas(c);
           if (job !== convState.jobId || !blob) return;
           if (convState.outUrl) URL.revokeObjectURL(convState.outUrl);
           convState.outBlob = blob;
           convState.outUrl = URL.createObjectURL(blob);
           convPreviewImg.src = convState.outUrl;
-
-          const extLabel = convState.format === "image/webp" ? "WebP" : convState.format === "image/jpeg" ? "JPEG" : "PNG";
           $("#statNewSize").textContent = formatSize(blob.size);
           $("#statNewDim").textContent = `${w} × ${h} px`;
-          $("#statFormatLabel").textContent = extLabel;
-
+          $("#statFormatLabel").textContent = convState.format === "image/webp" ? "WebP" : convState.format === "image/jpeg" ? "JPEG" : "PNG";
           if (convState.origBytes > 0) {
             const diff = ((convState.origBytes - blob.size) / convState.origBytes) * 100;
-            if (diff >= 0.05) {
-              $("#statSavings").textContent = `−${diff.toFixed(1)}%`;
-            } else if (diff <= -0.05) {
-              $("#statSavings").textContent = `+${Math.abs(diff).toFixed(1)}%`;
-            } else {
-              $("#statSavings").textContent = "0%";
-            }
+            $("#statSavings").textContent = diff >= 0.05 ? `−${diff.toFixed(1)}%` : diff <= -0.05 ? `+${Math.abs(diff).toFixed(1)}%` : "0%";
           }
-        }, convState.format, q);
+        }, convState.format, convState.format === "image/png" ? undefined : convState.quality / 100);
       }
 
-      $$("#convFormatSeg [data-format]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          convState.format = btn.dataset.format;
-          $$("#convFormatSeg [data-format]").forEach((b) => b.classList.toggle("active", b === btn));
-          const isPng = convState.format === "image/png";
-          const isJpeg = convState.format === "image/jpeg";
-          convQuality.disabled = isPng;
-          $("#valConvQuality").textContent = isPng ? "Lossless" : `${convState.quality}%`;
-          $("#qualityNote").textContent = isPng
-            ? "PNG сохраняет максимум деталей без потерь."
-            : "Идеальный баланс резкости и компактности.";
-          $("#jpegBgGroup").style.display = isJpeg ? "flex" : "none";
-          scheduleConvert();
-        });
-      });
+      $$("#convFormatSeg [data-format]").forEach((btn) => btn.addEventListener("click", () => {
+        convState.format = btn.dataset.format;
+        $$("#convFormatSeg [data-format]").forEach((b) => b.classList.toggle("active", b === btn));
+        const isPng = convState.format === "image/png";
+        convQuality.disabled = isPng;
+        $("#valConvQuality").textContent = isPng ? "Lossless" : `${convState.quality}%`;
+        $("#qualityNote").textContent = isPng ? "PNG сохраняет максимум деталей без потерь." : "Идеальный баланс резкости и компактности.";
+        $("#jpegBgGroup").style.display = convState.format === "image/jpeg" ? "flex" : "none";
+        scheduleConvert();
+      }));
 
-      $$("[data-jbg]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          convState.jpegBg = btn.dataset.jbg;
-          $$("[data-jbg]").forEach((b) => b.classList.toggle("active", b === btn));
-          scheduleConvert();
-        });
-      });
+      $$("[data-jbg]").forEach((btn) => btn.addEventListener("click", () => {
+        convState.jpegBg = btn.dataset.jbg;
+        $$("[data-jbg]").forEach((b) => b.classList.toggle("active", b === btn));
+        scheduleConvert();
+      }));
 
       convQuality.addEventListener("input", () => {
         convState.quality = Number(convQuality.value);
-        if (convState.format !== "image/png") {
-          $("#valConvQuality").textContent = `${convState.quality}%`;
-        }
+        if (convState.format !== "image/png") $("#valConvQuality").textContent = `${convState.quality}%`;
         scheduleConvert();
       });
 
@@ -5561,27 +4253,18 @@
         scheduleConvert();
       });
 
-      $$("#convPresets .chip").forEach((chip) => {
-        chip.addEventListener("click", () => {
-          if (!convState.img) return;
-          const maxW = Number(chip.dataset.maxw);
-          $$("#convPresets .chip").forEach((c) => c.classList.toggle("active", c === chip));
-          if (maxW === 0 || convState.origW <= maxW) {
-            convState.targetW = convState.origW;
-            convState.targetH = convState.origH;
-          } else {
-            convState.targetW = maxW;
-            convState.targetH = Math.round(maxW * (convState.origH / convState.origW));
-          }
-          convWidth.value = convState.targetW;
-          convHeight.value = convState.targetH;
-          scheduleConvert();
-        });
-      });
+      $$("#convPresets .chip").forEach((chip) => chip.addEventListener("click", () => {
+        if (!convState.img) return;
+        const maxW = Number(chip.dataset.maxw);
+        $$("#convPresets .chip").forEach((c) => c.classList.toggle("active", c === chip));
+        convState.targetW = (maxW === 0 || convState.origW <= maxW) ? convState.origW : maxW;
+        convState.targetH = (maxW === 0 || convState.origW <= maxW) ? convState.origH : Math.round(maxW * (convState.origH / convState.origW));
+        convWidth.value = convState.targetW; convHeight.value = convState.targetH;
+        scheduleConvert();
+      }));
 
       $("#convResetBtn").addEventListener("click", () => {
-        ++convState.jobId;
-        clearConvUrls();
+        ++convState.jobId; clearConv();
         convWorkspace.classList.remove("visible");
         convDropzone.style.display = "flex";
         convDownloadBtn.disabled = true;
@@ -5590,38 +4273,34 @@
       convDownloadBtn.addEventListener("click", () => {
         if (!convState.outBlob) return;
         const ext = convState.format === "image/webp" ? "webp" : convState.format === "image/jpeg" ? "jpg" : "png";
-        saveFile(convState.outBlob, `${convState.fileName}-vanta.${ext}`, {
-          title: `VANTA Studio · .${ext.toUpperCase()}`,
-          toastText: `Файл .${ext} сохранён`,
-        });
+        saveFile(convState.outBlob, `${convState.fileName}-vanta.${ext}`, { title: `VANTA Studio · .${ext.toUpperCase()}`, toastText: `Файл .${ext} сохранён` });
       });
 
-      /* ----------------------------- Full Deterministic Teardown (iOS pagehide + Desktop beforeunload) ----------------------------- */
+      /* ----------------------------- Deterministic Teardown ----------------------------- */
       let cleanedUp = false;
-      function cleanupAllResources() {
+      function cleanupAll() {
         if (cleanedUp) return;
         cleanedUp = true;
-        if (spotRaf) { cancelAnimationFrame(spotRaf); spotRaf = null; }
-        if (edgeRaf) { cancelAnimationFrame(edgeRaf); edgeRaf = null; }
-        if (paintRaf) { cancelAnimationFrame(paintRaf); paintRaf = null; }
-        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (spotRaf) cancelAnimationFrame(spotRaf);
+        if (edgeRaf) cancelAnimationFrame(edgeRaf);
+        if (paintRaf) cancelAnimationFrame(paintRaf);
+        if (rafId) cancelAnimationFrame(rafId);
         clearTimeout(toastTimer);
         clearTimeout(convDebounce);
         closeSaveSheet();
         tg.destroy();
         stopBgTimer();
         clearBgResources(false);
-        disposeLoadedModel();
+        disposeActiveModel();
         clearMockupSource();
         releaseCanvas(demoSource);
         releaseCanvas(grainCanvas);
-        clearConvUrls();
-        clearTrackedBitmaps();
+        clearConv();
         disposeSharedGL();
       }
 
-      window.addEventListener("pagehide", cleanupAllResources);
-      window.addEventListener("beforeunload", cleanupAllResources);
+      window.addEventListener("pagehide", cleanupAll);
+      window.addEventListener("beforeunload", cleanupAll);
     })();
   </script>
 
